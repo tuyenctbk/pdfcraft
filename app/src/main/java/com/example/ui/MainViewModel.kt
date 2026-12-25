@@ -26,10 +26,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 
 import com.example.ui.theme.ThemeMode
 
@@ -69,15 +71,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val fileFolderMap: StateFlow<Map<String, String>> = libraryOrganizationStore.fileFolderMap
     val fileTagsMap: StateFlow<Map<String, Set<String>>> = libraryOrganizationStore.fileTagsMap
 
+    private val activeProcessingCount = AtomicInteger(0)
+
+    private fun updateProcessing(active: Boolean, message: String = "") {
+        if (active) {
+            activeProcessingCount.incrementAndGet()
+            _isProcessing.value = true
+            if (message.isNotEmpty()) _processingMessage.value = message
+        } else {
+            val remaining = activeProcessingCount.updateAndGet { current -> (current - 1).coerceAtLeast(0) }
+            if (remaining == 0) {
+                _isProcessing.value = false
+                _processingMessage.value = ""
+            }
+        }
+    }
+
     val pageOrganizerController: com.example.ui.controllers.PageOrganizerController =
         com.example.ui.controllers.PageOrganizerController(
             application = application,
             scope = viewModelScope,
             repository = repository,
-            setProcessing = { active, msg ->
-                _isProcessing.value = active
-                if (msg.isNotEmpty()) _processingMessage.value = msg
-            },
+            setProcessing = { active, msg -> updateProcessing(active, msg) },
             showMessage = { msg -> _userMessage.value = msg },
             recordRecentFile = { file, pages -> recordRecentFileAccess(file, pages) },
             publishCompletedOutput = { file, op, summary -> publishCompletedPdfOutput(file, op, summary) }
@@ -88,10 +103,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             application = application,
             scope = viewModelScope,
             repository = repository,
-            setProcessing = { active, msg ->
-                _isProcessing.value = active
-                if (msg.isNotEmpty()) _processingMessage.value = msg
-            },
+            setProcessing = { active, msg -> updateProcessing(active, msg) },
             showMessage = { msg -> _userMessage.value = msg },
             recordRecentFile = { file, pages -> recordRecentFileAccess(file, pages) },
             publishCompletedOutput = { file, op, summary -> publishCompletedPdfOutput(file, op, summary) }
@@ -102,10 +114,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             application = application,
             scope = viewModelScope,
             repository = repository,
-            setProcessing = { active, msg ->
-                _isProcessing.value = active
-                if (msg.isNotEmpty()) _processingMessage.value = msg
-            },
+            setProcessing = { active, msg -> updateProcessing(active, msg) },
             showMessage = { msg -> _userMessage.value = msg },
             recordRecentFile = { file, pages -> recordRecentFileAccess(file, pages) },
             publishCompletedOutput = { file, op, summary -> publishCompletedPdfOutput(file, op, summary) }
@@ -116,10 +125,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             application = application,
             scope = viewModelScope,
             repository = repository,
-            setProcessing = { active, msg ->
-                _isProcessing.value = active
-                if (msg.isNotEmpty()) _processingMessage.value = msg
-            },
+            setProcessing = { active, msg -> updateProcessing(active, msg) },
             showMessage = { msg -> _userMessage.value = msg },
             recordRecentFile = { file, pages -> recordRecentFileAccess(file, pages) },
             publishCompletedOutput = { file, op, summary -> publishCompletedPdfOutput(file, op, summary) }
@@ -191,6 +197,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleFavoriteFile(path: String) {
         val nowFavorite = favoritesStore.toggleFavoriteFile(path)
+        viewModelScope.launch {
+            repository.setFavoriteByPath(path, nowFavorite)
+        }
         _userMessage.value = if (nowFavorite) {
             str(R.string.favorites_added_msg)
         } else {
@@ -347,14 +356,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             val context = getApplication<android.app.Application>()
             var sizeBytes = 0L
-            val dirs = listOf("imported_pdfs", "imported_images", "preview_watermark", "scanned_embedded_images")
-            dirs.forEach { dirName ->
+            val cacheDirs = listOf(
+                "imported_pdfs",
+                "imported_images",
+                "preview_watermark",
+                "scanned_embedded_images",
+                "converted_pdfs",
+                "image_cache"
+            )
+            cacheDirs.forEach { dirName ->
                 val dir = File(context.cacheDir, dirName)
                 if (dir.exists()) {
                     sizeBytes += getDirectorySize(dir)
                 }
             }
-            // Also count directly inside cacheDir (just in case)
+            val legacyConvertedDir = File(context.filesDir, "converted")
+            if (legacyConvertedDir.exists()) {
+                sizeBytes += getDirectorySize(legacyConvertedDir)
+            }
             context.cacheDir.listFiles()?.forEach { file ->
                 if (file.isFile) {
                     sizeBytes += file.length()
@@ -379,12 +398,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun clearTempFiles() {
         viewModelScope.launch(Dispatchers.IO) {
             val context = getApplication<android.app.Application>()
-            val dirs = listOf("imported_pdfs", "imported_images", "preview_watermark", "scanned_embedded_images")
-            dirs.forEach { dirName ->
+            val cacheDirs = listOf(
+                "imported_pdfs",
+                "imported_images",
+                "preview_watermark",
+                "scanned_embedded_images",
+                "converted_pdfs",
+                "image_cache"
+            )
+            cacheDirs.forEach { dirName ->
                 val dir = File(context.cacheDir, dirName)
                 if (dir.exists()) {
                     deleteDirectoryContents(dir)
                 }
+            }
+            val legacyConvertedDir = File(context.filesDir, "converted")
+            if (legacyConvertedDir.exists()) {
+                deleteDirectoryContents(legacyConvertedDir)
             }
             context.cacheDir.listFiles()?.forEach { file ->
                 if (file.isFile) {
@@ -417,8 +447,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun checkForUpdateSuggestion() {
-        if (sessionPromptShown) return
-        if (!_isOnboardingCompleted.value || _activeTool.value != null || _activeViewerFile.value != null) return
+        if (sessionPromptShown || pendingEngagementPrompt != null) return
+        if (!_isOnboardingCompleted.value ||
+            _activeTool.value != null ||
+            _activeViewerFile.value != null ||
+            _lastCompletedOutputFile.value != null ||
+            _showToolCoachmark.value ||
+            _showDonationDialog.value ||
+            _showRateDialog.value ||
+            _showShareDialog.value ||
+            _showPoliteAdDialog.value
+        ) return
         val latestCode = FirebaseConfigManager.latestVersionCode.value
         val currentCode = com.example.BuildConfig.VERSION_CODE
         val skippedCode = prefs.getInt("pref_skipped_update_version_code", 0)
@@ -453,13 +492,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             context.startActivity(intent)
         } catch (_: Exception) {
-            val intent = android.content.Intent(
-                android.content.Intent.ACTION_VIEW,
-                Uri.parse(FirebaseConfigManager.appShareUrl.value)
-            ).apply {
-                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            try {
+                val intent = android.content.Intent(
+                    android.content.Intent.ACTION_VIEW,
+                    Uri.parse(FirebaseConfigManager.appShareUrl.value)
+                ).apply {
+                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(intent)
+            } catch (_: Exception) {
+                _userMessage.value = str(R.string.settings_manage_settings_error)
             }
-            context.startActivity(intent)
         }
     }
 
@@ -552,6 +595,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             PendingEngagementPrompt.POLITE_AD -> {
                 if (!isSupporter.value && FirebaseConfigManager.isAdMobEnabled.value) {
+                    prefs.edit().putLong("pref_last_prompt_timestamp", now).apply()
                     _showPoliteAdDialog.value = true
                 }
             }
@@ -566,30 +610,35 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Routes all users neutrally to Google Play Store without rating gating (Play policy compliant).
+     */
     fun submitRateApp(rating: Int, context: Context) {
         prefs.edit().putBoolean("pref_has_rated_app", true).apply()
         _showRateDialog.value = false
         FirebaseConfigManager.logAnalyticsEvent("rate_app_submitted", mapOf("rating" to rating))
 
-        if (rating >= 4) {
+        try {
+            val appPackageName = context.packageName
+            val intent = android.content.Intent(
+                android.content.Intent.ACTION_VIEW,
+                Uri.parse("market://details?id=$appPackageName")
+            ).apply {
+                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        } catch (_: Exception) {
             try {
-                val appPackageName = context.packageName
-                val intent = android.content.Intent(
-                    android.content.Intent.ACTION_VIEW,
-                    Uri.parse("market://details?id=$appPackageName")
-                )
-                intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                context.startActivity(intent)
-            } catch (_: Exception) {
                 val intent = android.content.Intent(
                     android.content.Intent.ACTION_VIEW,
                     Uri.parse("https://play.google.com/store/apps/details?id=${context.packageName}")
-                )
-                intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                ).apply {
+                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
                 context.startActivity(intent)
+            } catch (_: Exception) {
+                _userMessage.value = context.getString(R.string.rate_feedback_thanks)
             }
-        } else {
-            _userMessage.value = context.getString(R.string.rate_feedback_thanks)
         }
     }
 
@@ -618,9 +667,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 "$shareSubject\n\n$shareDesc\n\n$shareUrl"
             )
         }
-        val chooser = android.content.Intent.createChooser(shareIntent, chooserTitle)
-        chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(chooser)
+        try {
+            val chooser = android.content.Intent.createChooser(shareIntent, chooserTitle)
+            chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(chooser)
+        } catch (e: Exception) {
+            _userMessage.value = str(R.string.vm_share_failed, e.localizedMessage ?: "")
+        }
+    }
+
+    fun dismissAllTransientDialogs() {
+        _lastCompletedOutputFile.value = null
+        _lastCompletedOperationSummary.value = ""
+        _showDonationDialog.value = false
+        _showRateDialog.value = false
+        _showShareDialog.value = false
+        _showUpdateDialog.value = false
+        _showPoliteAdDialog.value = false
+        _showToolCoachmark.value = false
+        clearSelectedMetadata()
     }
 
     init {
@@ -639,6 +704,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         updateTempFilesSize()
+        refreshSavedSignaturesAsync()
         android.util.Log.d("PDFCraft_Logcat", "MainViewModel init complete")
     }
 
@@ -788,8 +854,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun sharePdfFile(context: Context, pdfFile: File) {
-        if (!pdfFile.exists()) {
+    fun inferMimeType(file: File): String = when (file.extension.lowercase()) {
+        "pdf" -> "application/pdf"
+        "png" -> "image/png"
+        "jpg", "jpeg" -> "image/jpeg"
+        "webp" -> "image/webp"
+        "txt", "md", "log", "csv" -> "text/plain"
+        "html", "htm" -> "text/html"
+        else -> "*/*"
+    }
+
+    fun shareFile(context: Context, file: File, mimeType: String? = null) {
+        if (!file.exists()) {
             _userMessage.value = str(R.string.vm_file_not_found)
             return
         }
@@ -797,21 +873,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val uri = androidx.core.content.FileProvider.getUriForFile(
                 context,
                 "${context.packageName}.provider",
-                pdfFile
+                file
             )
+            val resolvedMime = mimeType ?: inferMimeType(file)
             val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                type = "application/pdf"
+                type = resolvedMime
                 putExtra(android.content.Intent.EXTRA_STREAM, uri)
-                clipData = android.content.ClipData.newUri(context.contentResolver, pdfFile.name, uri)
+                clipData = android.content.ClipData.newUri(context.contentResolver, file.name, uri)
                 addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            val chooser = android.content.Intent.createChooser(shareIntent, pdfFile.name).apply {
+            val chooser = android.content.Intent.createChooser(shareIntent, file.name).apply {
                 addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(chooser)
         } catch (e: Exception) {
             _userMessage.value = str(R.string.vm_share_failed, e.localizedMessage ?: "")
         }
+    }
+
+    fun sharePdfFile(context: Context, pdfFile: File) {
+        shareFile(context, pdfFile, "application/pdf")
     }
 
     private val _selectedLibraryProjectIds = MutableStateFlow<Set<Long>>(emptySet())
@@ -878,7 +959,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         if (oldFile.exists()) {
                             val resultPath = repository.renameProjectFile(project.id, oldFilePath, newFileName)
                             if (resultPath != null) {
+                                favoritesStore.onFileRenamed(oldFilePath, resultPath)
                                 libraryOrganizationStore.onFileRenamed(oldFilePath, resultPath)
+                                readerProgressStore.onFileRenamed(oldFilePath, resultPath)
                                 count++
                             }
                         }
@@ -927,6 +1010,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             repository.deleteProjectWithFile(id, filePath, deleteFromDisk = true)
             favoritesStore.removeFavoriteFile(filePath)
             libraryOrganizationStore.onFileDeleted(filePath)
+            readerProgressStore.onFileDeleted(filePath)
             _userMessage.value = str(R.string.vm_pdf_deleted)
         }
     }
@@ -935,7 +1019,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val newPath = repository.renameProjectFile(id, oldFilePath, newName)
             if (newPath != null) {
+                favoritesStore.onFileRenamed(oldFilePath, newPath)
                 libraryOrganizationStore.onFileRenamed(oldFilePath, newPath)
+                readerProgressStore.onFileRenamed(oldFilePath, newPath)
                 _userMessage.value = str(R.string.vm_renamed_file, File(newPath).name)
             } else {
                 _userMessage.value = str(R.string.vm_rename_failed)
@@ -1781,14 +1867,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // --- LIBRARY & HISTORY ACTIONS ---
     fun toggleFavorite(id: Long, currentFav: Boolean) {
+        val nextFav = !currentFav
+        val path = historyState.value.firstOrNull { it.id == id }?.outputFilePath
         viewModelScope.launch {
-            repository.toggleFavorite(id, !currentFav)
+            repository.toggleFavorite(id, nextFav)
+            if (!path.isNullOrBlank()) {
+                repository.setFavoriteByPath(path, nextFav)
+                favoritesStore.setFavoriteFile(path, nextFav)
+            }
         }
     }
 
     fun deleteProject(id: Long) {
+        val path = historyState.value.firstOrNull { it.id == id }?.outputFilePath
         viewModelScope.launch {
             repository.deleteProject(id)
+            if (!path.isNullOrBlank()) {
+                val stillReferenced = historyState.value.any { it.id != id && it.outputFilePath == path }
+                if (!stillReferenced) {
+                    favoritesStore.removeFavoriteFile(path)
+                    libraryOrganizationStore.onFileDeleted(path)
+                    readerProgressStore.onFileDeleted(path)
+                }
+            }
             _userMessage.value = str(R.string.vm_project_deleted)
         }
     }
@@ -1796,6 +1897,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun clearAllHistory() {
         viewModelScope.launch {
             repository.clearHistory()
+            favoritesStore.clearFavoriteFiles()
+            libraryOrganizationStore.clearAllFileAssignments()
             _userMessage.value = str(R.string.vm_history_cleared)
         }
     }
@@ -1889,39 +1992,75 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _isLoadingMetadata = MutableStateFlow(false)
     val isLoadingMetadata: StateFlow<Boolean> = _isLoadingMetadata.asStateFlow()
 
+    private var metadataJob: Job? = null
+
     fun inspectFileMetadata(filePath: String) {
         val file = File(filePath)
         if (!file.exists()) {
             _userMessage.value = str(R.string.vm_file_not_found)
             return
         }
-        viewModelScope.launch {
+        metadataJob?.cancel()
+        metadataJob = viewModelScope.launch {
             _isLoadingMetadata.value = true
             _selectedMetadata.value = null
-            val meta = PdfEngine.extractMetadata(file)
-            _selectedMetadata.value = meta
-            _isLoadingMetadata.value = false
-            recordRecentFileAccess(file, meta.pageCount)
+            try {
+                val meta = PdfEngine.extractMetadata(file)
+                _selectedMetadata.value = meta
+                recordRecentFileAccess(file, meta.pageCount)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _userMessage.value = str(R.string.vm_error_load_pdf, e.localizedMessage ?: "")
+            } finally {
+                _isLoadingMetadata.value = false
+            }
         }
     }
 
     fun clearSelectedMetadata() {
+        metadataJob?.cancel()
+        _isLoadingMetadata.value = false
         _selectedMetadata.value = null
     }
 
     fun openInViewer(filePath: String) {
         val file = File(filePath)
-        if (file.exists()) {
+        if (!file.exists()) {
+            _userMessage.value = str(R.string.vm_file_not_found)
+            return
+        }
+        if (file.extension.equals("pdf", ignoreCase = true)) {
             _activeViewerFile.value = file
             recordRecentFileAccess(file)
         } else {
-            _userMessage.value = str(R.string.vm_file_not_found)
+            // Non-PDF exported files (e.g. .txt from PDF-to-Text or .png/.jpg from PDF-to-Images)
+            // cannot be rendered by PdfRenderer — launch system viewer safely via FileProvider.
+            val ctx = getApplication<Application>()
+            try {
+                val uri = androidx.core.content.FileProvider.getUriForFile(
+                    ctx,
+                    "${ctx.packageName}.provider",
+                    file
+                )
+                val viewIntent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, inferMimeType(file))
+                    clipData = android.content.ClipData.newUri(ctx.contentResolver, file.name, uri)
+                    addFlags(
+                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                            android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                    )
+                }
+                ctx.startActivity(viewIntent)
+            } catch (_: Exception) {
+                shareFile(ctx, file)
+            }
         }
     }
 
     fun openUriInViewer(uri: Uri) {
         viewModelScope.launch {
-            _isProcessing.value = true
+            updateProcessing(true, str(R.string.vm_reading_pdf))
             try {
                 val localFile = withContext(Dispatchers.IO) {
                     PdfEngine.getLocalFileFromUri(getApplication(), uri)
@@ -1932,7 +2071,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: Exception) {
                 _userMessage.value = str(R.string.vm_error_load_pdf, e.localizedMessage ?: "")
             } finally {
-                _isProcessing.value = false
+                updateProcessing(false)
             }
         }
     }
@@ -1954,6 +2093,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             PdfOperationType.COMPRESS -> loadPdfForCompress(uri)
             PdfOperationType.ROTATE -> loadPdfForRotate(uri)
             PdfOperationType.PDF_TO_TEXT -> loadPdfForTextExtraction(uri)
+            PdfOperationType.PDF_TO_IMAGES -> loadPdfForImageExport(uri)
+            PdfOperationType.PAGE_NUMBER -> loadPdfForPageNumber(uri)
+            PdfOperationType.MERGE -> {
+                clearMergeGrid()
+                addPdfsToMerge(listOf(uri))
+            }
             PdfOperationType.SPLIT -> loadPdfForSplit(uri)
             PdfOperationType.WATERMARK -> loadPdfForWatermark(uri)
             PdfOperationType.ENCRYPT -> loadPdfForEncrypt(uri)
@@ -2216,8 +2361,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _signIncludeDate = MutableStateFlow(true)
     val signIncludeDate: StateFlow<Boolean> = _signIncludeDate.asStateFlow()
 
-    private val _savedSignatureFiles = MutableStateFlow<List<File>>(signatureStore.listSavedSignatures())
+    private val _savedSignatureFiles = MutableStateFlow<List<File>>(emptyList())
     val savedSignatureFiles: StateFlow<List<File>> = _savedSignatureFiles.asStateFlow()
+
+    private fun refreshSavedSignaturesAsync() {
+        viewModelScope.launch(Dispatchers.IO) {
+            _savedSignatureFiles.value = signatureStore.listSavedSignatures()
+        }
+    }
 
     fun setSignerName(name: String) {
         _signerName.value = name
@@ -2371,8 +2522,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateFormAnnotation(updated: com.example.data.pdf.PdfFormAnnotation) {
-        _fillFormAnnotations.value = _fillFormAnnotations.value.map {
-            if (it.id == updated.id) updated else it
+        _fillFormAnnotations.update { list ->
+            list.map { if (it.id == updated.id) updated else it }
+        }
+    }
+
+    fun translateFormAnnotation(id: String, deltaNormX: Float, deltaNormY: Float) {
+        if (!deltaNormX.isFinite() || !deltaNormY.isFinite()) return
+        _fillFormAnnotations.update { list ->
+            list.map { ann ->
+                if (ann.id != id) {
+                    ann
+                } else {
+                    ann.copy(
+                        normalizedX = (ann.normalizedX + deltaNormX).coerceIn(0.04f, 0.96f),
+                        normalizedY = (ann.normalizedY + deltaNormY).coerceIn(0.04f, 0.96f)
+                    )
+                }
+            }
         }
     }
 
@@ -2455,6 +2622,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setRedactOutputName(name: String) = redactCropController.setRedactOutputName(name)
     fun addRedactionBox(box: com.example.data.pdf.PdfRedactionBox) = redactCropController.addRedactionBox(box)
     fun updateRedactionBox(updated: com.example.data.pdf.PdfRedactionBox) = redactCropController.updateRedactionBox(updated)
+    fun translateRedactionBox(id: String, deltaNormX: Float, deltaNormY: Float) =
+        redactCropController.translateRedactionBox(id, deltaNormX, deltaNormY)
     fun removeRedactionBox(id: String) = redactCropController.removeRedactionBox(id)
     fun clearRedactionBoxes() = redactCropController.clearRedactionBoxes()
     fun loadPdfForRedact(uri: Uri) = redactCropController.loadPdfForRedact(uri)
@@ -3222,5 +3391,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun readPageCountSafely(file: File): Int = PdfEngine.getPageCount(file)
+
+    override fun onCleared() {
+        super.onCleared()
+        watermarkPreviewJob?.cancel()
+        metadataJob?.cancel()
+        pageOrganizerController.onCleared()
+    }
 }
 

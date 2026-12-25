@@ -97,17 +97,21 @@ fun RedactScreen(
     var isRenderingPage by remember { mutableStateOf(false) }
 
     LaunchedEffect(sourceFile?.absolutePath, currentPageIndex) {
+        draftStart = null
+        draftEnd = null
+        draggingExistingBoxId = null
         val file = sourceFile
         if (file == null || !file.exists()) {
             pageBitmap = null
             return@LaunchedEffect
         }
         isRenderingPage = true
+        pageBitmap = null
         pageBitmap = PdfEngine.renderPageThumbnail(
             context = context,
             file = file,
             pageIndex = currentPageIndex.coerceIn(0, (pageCount - 1).coerceAtLeast(0)),
-            targetWidthDp = 960
+            targetWidthDp = 420
         )
         isRenderingPage = false
     }
@@ -336,6 +340,7 @@ fun RedactScreen(
                             REDACT_MASK_COLORS.forEachIndexed { idx, maskColor ->
                                 val isSelected = selectedColorIndex == idx
                                 Box(
+                                    contentAlignment = Alignment.Center,
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
                                         .size(32.dp)
@@ -353,7 +358,16 @@ fun RedactScreen(
                                             }
                                         }
                                         .testTag("redact_color_$idx")
-                                )
+                                ) {
+                                    if (isSelected) {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = stringResource(maskColor.nameRes),
+                                            tint = if (idx == 2) Color.Black else Color.White,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
 
@@ -433,7 +447,6 @@ fun RedactScreen(
 
                     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
                     val latestPageBoxes by rememberUpdatedState(pageBoxes)
-                    val latestSelectedBoxId by rememberUpdatedState(selectedBoxId)
                     val latestColorIndex by rememberUpdatedState(selectedColorIndex)
                     val latestPageIndex by rememberUpdatedState(currentPageIndex)
 
@@ -443,11 +456,19 @@ fun RedactScreen(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(aspectRatio)
-                                .onSizeChanged { canvasSize = it }
+                        BoxWithConstraints(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            val maxCanvasHeight = 400.dp
+                            val widthBasedHeight = maxWidth / aspectRatio
+                            val fittedHeight = if (widthBasedHeight <= maxCanvasHeight) widthBasedHeight else maxCanvasHeight
+                            val fittedWidth = if (widthBasedHeight <= maxCanvasHeight) maxWidth else maxCanvasHeight * aspectRatio
+
+                            Box(
+                                modifier = Modifier
+                                    .size(width = fittedWidth, height = fittedHeight)
+                                    .onSizeChanged { canvasSize = it }
                                 .pointerInput(sourceFile?.absolutePath, currentPageIndex) {
                                     detectTapGestures { tapOffset ->
                                         if (canvasSize.width <= 0 || canvasSize.height <= 0) return@detectTapGestures
@@ -487,7 +508,7 @@ fun RedactScreen(
                                             val hit = latestPageBoxes.lastOrNull { box ->
                                                 nx in box.left..box.right && ny in box.top..box.bottom
                                             }
-                                            if (hit != null && (hit.id == latestSelectedBoxId || latestSelectedBoxId == null)) {
+                                            if (hit != null) {
                                                 selectedBoxId = hit.id
                                                 draggingExistingBoxId = hit.id
                                                 draftStart = null
@@ -505,16 +526,7 @@ fun RedactScreen(
                                             val dy = dragAmount.y / canvasSize.height.toFloat()
                                             val dragId = draggingExistingBoxId
                                             if (dragId != null) {
-                                                val box = latestPageBoxes.firstOrNull { it.id == dragId }
-                                                if (box != null) {
-                                                    val w = box.width
-                                                    val h = box.height
-                                                    val newL = (box.left + dx).coerceIn(0f, (1f - w).coerceAtLeast(0f))
-                                                    val newT = (box.top + dy).coerceIn(0f, (1f - h).coerceAtLeast(0f))
-                                                    viewModel.updateRedactionBox(
-                                                        box.copy(left = newL, top = newT, right = newL + w, bottom = newT + h)
-                                                    )
-                                                }
+                                                viewModel.translateRedactionBox(dragId, dx, dy)
                                             } else if (draftStart != null) {
                                                 val cur = draftEnd ?: draftStart!!
                                                 draftEnd = Offset(
@@ -612,6 +624,7 @@ fun RedactScreen(
                                         )
                                     )
                                 }
+                            }
                             }
                         }
                     }

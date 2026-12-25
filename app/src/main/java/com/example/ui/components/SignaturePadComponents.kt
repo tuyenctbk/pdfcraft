@@ -12,7 +12,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -130,12 +132,14 @@ fun SignaturePadDialog(
 
                 // Ink Color & Thickness Controls
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         inkColors.forEach { ink ->
@@ -205,6 +209,21 @@ fun SignaturePadDialog(
                         .background(Color(0xFFFAFAFA))
                         .border(1.5.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
                         .onSizeChanged { padSize = it }
+                        .pointerInput(selectedColor, strokeWidthPx) {
+                            detectTapGestures { tapOffset ->
+                                val clamped = Offset(
+                                    tapOffset.x.coerceIn(0f, size.width.toFloat()),
+                                    tapOffset.y.coerceIn(0f, size.height.toFloat())
+                                )
+                                strokes.add(
+                                    SignatureStroke(
+                                        points = listOf(clamped),
+                                        color = selectedColor,
+                                        strokeWidthPx = strokeWidthPx
+                                    )
+                                )
+                            }
+                        }
                         .pointerInput(selectedColor, strokeWidthPx) {
                             detectDragGestures(
                                 onDragStart = { startOffset ->
@@ -293,12 +312,14 @@ fun SignaturePadDialog(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         OutlinedButton(
                             onClick = {
                                 if (strokes.isNotEmpty()) {
@@ -307,11 +328,11 @@ fun SignaturePadDialog(
                             },
                             enabled = strokes.isNotEmpty(),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            modifier = Modifier.testTag("signature_undo_button")
+                            modifier = Modifier.weight(1f).testTag("signature_undo_button")
                         ) {
                             Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringResource(R.string.action_undo), fontSize = 12.sp)
+                            Text(stringResource(R.string.action_undo), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
 
                         OutlinedButton(
@@ -321,15 +342,21 @@ fun SignaturePadDialog(
                             },
                             enabled = strokes.isNotEmpty(),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            modifier = Modifier.testTag("signature_clear_button")
+                            modifier = Modifier.weight(1f).testTag("signature_clear_button")
                         ) {
                             Icon(Icons.Default.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringResource(R.string.action_clear), fontSize = 12.sp)
+                            Text(stringResource(R.string.action_clear), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
 
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { saveToLibrary = !saveToLibrary }
+                    ) {
                         Checkbox(
                             checked = saveToLibrary,
                             onCheckedChange = { saveToLibrary = it },
@@ -338,7 +365,9 @@ fun SignaturePadDialog(
                         Text(
                             text = stringResource(R.string.sign_save_for_reuse),
                             fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -464,7 +493,7 @@ fun VisualSignaturePlacementDialog(
 
     LaunchedEffect(sourceFile.absolutePath, pageIdx) {
         isLoading = true
-        pageBitmap = PdfEngine.renderPageThumbnail(context, sourceFile, pageIdx, targetWidthDp = 900)
+        pageBitmap = PdfEngine.renderPageThumbnail(context, sourceFile, pageIdx, targetWidthDp = 420)
         isLoading = false
     }
 
@@ -520,7 +549,7 @@ fun VisualSignaturePlacementDialog(
                 }
 
                 // Interactive Page Stage
-                Box(
+                BoxWithConstraints(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
@@ -532,10 +561,12 @@ fun VisualSignaturePlacementDialog(
                     } else if (pageBitmap != null) {
                         val bmp = pageBitmap!!
                         val pageAspect = (bmp.width.toFloat() / bmp.height.toFloat()).coerceIn(0.4f, 2.5f)
+                        val widthBasedHeight = maxWidth / pageAspect
+                        val fittedWidth = if (widthBasedHeight <= maxHeight) maxWidth else maxHeight * pageAspect
+                        val fittedHeight = if (widthBasedHeight <= maxHeight) widthBasedHeight else maxHeight
                         Box(
                             modifier = Modifier
-                                .fillMaxHeight()
-                                .aspectRatio(pageAspect, matchHeightConstraintsFirst = true)
+                                .size(width = fittedWidth, height = fittedHeight)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(Color.White)
                                 .border(1.dp, MaterialTheme.colorScheme.outline)

@@ -154,6 +154,10 @@ fun MarkupScreen(
     val currentOpacity = if (activeTool == MarkupTool.HIGHLIGHTER) 0.36f else 1f
     val currentInk = MARKUP_INK_COLORS.getOrElse(selectedColorIdx) { MARKUP_INK_COLORS.first() }
 
+    LaunchedEffect(sourceFile?.absolutePath, currentPageIndex, activeTool) {
+        draftPoints = emptyList()
+    }
+
     LaunchedEffect(sourceFile?.absolutePath, currentPageIndex) {
         val file = sourceFile
         if (file == null || !file.exists()) {
@@ -161,11 +165,12 @@ fun MarkupScreen(
             return@LaunchedEffect
         }
         isRenderingPage = true
+        pageBitmap = null
         pageBitmap = PdfEngine.renderPageThumbnail(
             context = context,
             file = file,
             pageIndex = currentPageIndex.coerceIn(0, (pageCount - 1).coerceAtLeast(0)),
-            targetWidthDp = 960
+            targetWidthDp = 420
         )
         isRenderingPage = false
     }
@@ -524,12 +529,19 @@ fun MarkupScreen(
                         }
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .widthIn(max = 680.dp)
-                            .aspectRatio(aspectRatio)
-                            .shadow(6.dp, RoundedCornerShape(12.dp))
+                    BoxWithConstraints(
+                        modifier = Modifier.fillMaxWidth().widthIn(max = 680.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        val maxCanvasHeight = 420.dp
+                        val widthBasedHeight = maxWidth / aspectRatio
+                        val fittedHeight = if (widthBasedHeight <= maxCanvasHeight) widthBasedHeight else maxCanvasHeight
+                        val fittedWidth = if (widthBasedHeight <= maxCanvasHeight) maxWidth else maxCanvasHeight * aspectRatio
+
+                        Box(
+                            modifier = Modifier
+                                .size(width = fittedWidth, height = fittedHeight)
+                                .shadow(6.dp, RoundedCornerShape(12.dp))
                             .clip(RoundedCornerShape(12.dp))
                             .background(Color.White)
                             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
@@ -632,6 +644,7 @@ fun MarkupScreen(
                                     scaleFactor
                                 )
                             }
+                        }
                         }
                     }
 

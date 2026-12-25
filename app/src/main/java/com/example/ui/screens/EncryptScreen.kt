@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -25,10 +26,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.pdf.PdfEngine
 import com.example.ui.MainViewModel
 import com.example.ui.components.PdfDocumentPreviewCard
@@ -40,17 +43,17 @@ fun EncryptScreen(
     viewModel: MainViewModel,
     modifier: Modifier = Modifier
 ) {
-    val sourceUri by viewModel.encryptSourceUri.collectAsState()
-    val sourceFile by viewModel.encryptSourceFile.collectAsState()
-    val pageCount by viewModel.encryptPageCount.collectAsState()
-    val userPassword by viewModel.encryptUserPassword.collectAsState()
-    val ownerPassword by viewModel.encryptOwnerPassword.collectAsState()
-    val outputName by viewModel.encryptOutputName.collectAsState()
-    val isProcessing by viewModel.isProcessing.collectAsState()
-    val processingMessage by viewModel.processingMessage.collectAsState()
+    val sourceUri by viewModel.encryptSourceUri.collectAsStateWithLifecycle()
+    val sourceFile by viewModel.encryptSourceFile.collectAsStateWithLifecycle()
+    val pageCount by viewModel.encryptPageCount.collectAsStateWithLifecycle()
+    val userPassword by viewModel.encryptUserPassword.collectAsStateWithLifecycle()
+    val ownerPassword by viewModel.encryptOwnerPassword.collectAsStateWithLifecycle()
+    val outputName by viewModel.encryptOutputName.collectAsStateWithLifecycle()
+    val isProcessing by viewModel.isProcessing.collectAsStateWithLifecycle()
+    val processingMessage by viewModel.processingMessage.collectAsStateWithLifecycle()
 
-    var showUserPassword by remember { mutableStateOf(false) }
-    var showOwnerPassword by remember { mutableStateOf(false) }
+    var showUserPassword by remember(sourceFile?.absolutePath) { mutableStateOf(false) }
+    var showOwnerPassword by remember(sourceFile?.absolutePath) { mutableStateOf(false) }
 
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -242,6 +245,10 @@ fun EncryptScreen(
                                 label = { Text(stringResource(R.string.encrypt_open_password_label)) },
                                 placeholder = { Text(stringResource(R.string.encrypt_open_password_placeholder)) },
                                 singleLine = true,
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Password,
+                                    autoCorrectEnabled = false
+                                ),
                                 visualTransformation = if (showUserPassword) VisualTransformation.None else PasswordVisualTransformation(),
                                 trailingIcon = {
                                     IconButton(onClick = { showUserPassword = !showUserPassword }) {
@@ -263,6 +270,10 @@ fun EncryptScreen(
                                 label = { Text(stringResource(R.string.encrypt_owner_password_label)) },
                                 placeholder = { Text(stringResource(R.string.encrypt_owner_password_placeholder)) },
                                 singleLine = true,
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Password,
+                                    autoCorrectEnabled = false
+                                ),
                                 visualTransformation = if (showOwnerPassword) VisualTransformation.None else PasswordVisualTransformation(),
                                 trailingIcon = {
                                     IconButton(onClick = { showOwnerPassword = !showOwnerPassword }) {

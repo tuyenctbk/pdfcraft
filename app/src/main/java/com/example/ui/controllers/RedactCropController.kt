@@ -8,10 +8,13 @@ import com.example.data.pdf.PdfCropMargins
 import com.example.data.pdf.PdfEngine
 import com.example.data.pdf.PdfRedactionBox
 import com.example.data.remote.FirebaseConfigManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -29,6 +32,11 @@ class RedactCropController(
     private val publishCompletedOutput: suspend (File, String, String) -> Unit
 ) {
     private fun str(resId: Int, vararg args: Any): String = application.getString(resId, *args)
+
+    private var redactLoadJob: Job? = null
+    private var redactExecuteJob: Job? = null
+    private var cropLoadJob: Job? = null
+    private var cropExecuteJob: Job? = null
 
     // --- PRIVACY REDACTION STATE ---
     private val _redactSourceUri = MutableStateFlow<Uri?>(null)
@@ -56,7 +64,24 @@ class RedactCropController(
 
     fun updateRedactionBox(updated: PdfRedactionBox) {
         val safe = updated.normalized()
-        _redactBoxes.value = _redactBoxes.value.map { if (it.id == safe.id) safe else it }
+        _redactBoxes.update { list -> list.map { if (it.id == safe.id) safe else it } }
+    }
+
+    fun translateRedactionBox(id: String, deltaNormX: Float, deltaNormY: Float) {
+        if (!deltaNormX.isFinite() || !deltaNormY.isFinite()) return
+        _redactBoxes.update { list ->
+            list.map { box ->
+                if (box.id != id) {
+                    box
+                } else {
+                    val w = box.right - box.left
+                    val h = box.bottom - box.top
+                    val newLeft = (box.left + deltaNormX).coerceIn(0f, (1f - w).coerceAtLeast(0f))
+                    val newTop = (box.top + deltaNormY).coerceIn(0f, (1f - h).coerceAtLeast(0f))
+                    box.copy(left = newLeft, top = newTop, right = newLeft + w, bottom = newTop + h).normalized()
+                }
+            }
+        }
     }
 
     fun removeRedactionBox(id: String) {
@@ -68,20 +93,26 @@ class RedactCropController(
     }
 
     fun loadPdfForRedact(uri: Uri) {
-        scope.launch {
+        redactLoadJob?.cancel()
+        redactLoadJob = scope.launch {
             setProcessing(true, str(R.string.vm_reading_pdf))
             try {
                 val file = PdfEngine.convertAnyFileToPdf(application, uri)
+                val pageCount = PdfEngine.getPageCount(file)
+                if (pageCount <= 0) {
+                    showMessage(str(R.string.vm_error_load_pdf, "0 pages"))
+                    return@launch
+                }
                 _redactSourceUri.value = Uri.fromFile(file)
                 _redactSourceFile.value = file
-
-                val pageCount = PdfEngine.getPageCount(file)
                 _redactPageCount.value = pageCount
                 _redactBoxes.value = emptyList()
                 recordRecentFile(file, pageCount)
 
                 val baseName = file.nameWithoutExtension.ifBlank { "Document" }
                 _redactOutputName.value = "${baseName}_Redacted.pdf"
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 showMessage(str(R.string.vm_error_load_pdf, e.localizedMessage ?: ""))
             } finally {
@@ -91,6 +122,7 @@ class RedactCropController(
     }
 
     fun executeRedact() {
+        if (redactExecuteJob?.isActive == true) return
         val uri = _redactSourceUri.value ?: run {
             showMessage(str(R.string.vm_select_pdf_first))
             return
@@ -102,7 +134,7 @@ class RedactCropController(
             return
         }
 
-        scope.launch {
+        redactExecuteJob = scope.launch {
             setProcessing(true, str(R.string.vm_applying_redactions, boxes.size))
             try {
                 val outputFile = repository.redactPdf(
@@ -118,6 +150,8 @@ class RedactCropController(
                     str(R.string.vm_export_saved_summary, outputFile.name, PdfEngine.formatFileSize(outputFile.length()))
                 )
                 FirebaseConfigManager.logAnalyticsEvent("pdf_redact_success", mapOf("boxes" to boxes.size))
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 showMessage(str(R.string.vm_error_operation_failed, e.localizedMessage ?: ""))
             } finally {
@@ -158,20 +192,26 @@ class RedactCropController(
     }
 
     fun loadPdfForCrop(uri: Uri) {
-        scope.launch {
+        cropLoadJob?.cancel()
+        cropLoadJob = scope.launch {
             setProcessing(true, str(R.string.vm_reading_pdf))
             try {
                 val file = PdfEngine.convertAnyFileToPdf(application, uri)
+                val pageCount = PdfEngine.getPageCount(file)
+                if (pageCount <= 0) {
+                    showMessage(str(R.string.vm_error_load_pdf, "0 pages"))
+                    return@launch
+                }
                 _cropSourceUri.value = Uri.fromFile(file)
                 _cropSourceFile.value = file
-
-                val pageCount = PdfEngine.getPageCount(file)
                 _cropPageCount.value = pageCount
                 _cropMargins.value = PdfCropMargins(0.05f, 0.05f, 0.05f, 0.05f)
                 recordRecentFile(file, pageCount)
 
                 val baseName = file.nameWithoutExtension.ifBlank { "Document" }
                 _cropOutputName.value = "${baseName}_Cropped.pdf"
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 showMessage(str(R.string.vm_error_load_pdf, e.localizedMessage ?: ""))
             } finally {
@@ -181,6 +221,7 @@ class RedactCropController(
     }
 
     fun executeCrop(currentPageIndex: Int) {
+        if (cropExecuteJob?.isActive == true) return
         val uri = _cropSourceUri.value ?: run {
             showMessage(str(R.string.vm_select_pdf_first))
             return
@@ -192,7 +233,7 @@ class RedactCropController(
             return
         }
 
-        scope.launch {
+        cropExecuteJob = scope.launch {
             setProcessing(true, str(R.string.vm_cropping_pdf))
             try {
                 val outputFile = repository.cropPdf(
@@ -213,6 +254,8 @@ class RedactCropController(
                     "pdf_crop_success",
                     mapOf("all_pages" to _cropApplyToAllPages.value)
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 showMessage(str(R.string.vm_error_operation_failed, e.localizedMessage ?: ""))
             } finally {

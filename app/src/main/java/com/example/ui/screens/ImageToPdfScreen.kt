@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.FileProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.pdf.PdfEngine
@@ -56,10 +57,10 @@ fun ImageToPdfScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val scannedItems by viewModel.scannedImageItems.collectAsState()
-    val options by viewModel.imageToPdfOptions.collectAsState()
-    val isProcessing by viewModel.isProcessing.collectAsState()
-    val outputName by viewModel.imageToPdfOutputName.collectAsState()
+    val scannedItems by viewModel.scannedImageItems.collectAsStateWithLifecycle()
+    val options by viewModel.imageToPdfOptions.collectAsStateWithLifecycle()
+    val isProcessing by viewModel.isProcessing.collectAsStateWithLifecycle()
+    val outputName by viewModel.imageToPdfOutputName.collectAsStateWithLifecycle()
 
     var tempCameraUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     var editingIndex by remember { mutableStateOf<Int?>(null) }
@@ -234,7 +235,11 @@ fun ImageToPdfScreen(
                             onClick = { showPageSettings = !showPageSettings },
                             label = {
                                 Text(
-                                    text = "${pageSizeLabel(options.pageSize)} • ${marginLabel(options.margin)}",
+                                    text = if (options.pageSize == PdfPageSizePreset.AUTO_FIT) {
+                                        pageSizeLabel(options.pageSize)
+                                    } else {
+                                        "${pageSizeLabel(options.pageSize)} • ${marginLabel(options.margin)}"
+                                    },
                                     fontSize = 11.sp
                                 )
                             },
@@ -260,7 +265,10 @@ fun ImageToPdfScreen(
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
                                     PdfPageSizePreset.entries.forEach { preset ->
                                         FilterChip(
                                             selected = options.pageSize == preset,
@@ -277,7 +285,10 @@ fun ImageToPdfScreen(
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
                                         PdfPageOrientation.entries.forEach { orient ->
                                             FilterChip(
                                                 selected = options.orientation == orient,
@@ -293,7 +304,10 @@ fun ImageToPdfScreen(
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
                                         PdfPageMargin.entries.forEach { margin ->
                                             FilterChip(
                                                 selected = options.margin == margin,
@@ -341,7 +355,7 @@ fun ImageToPdfScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.weight(1f)
                     ) {
-                        itemsIndexed(scannedItems) { index, item ->
+                        itemsIndexed(scannedItems, key = { _, item -> item.id }) { index, item ->
                             val composeFilter = remember(item.filter) {
                                 PdfEngine.buildScanColorMatrix(item.filter)?.let { androidCm ->
                                     ColorFilter.colorMatrix(ColorMatrix(androidCm.array))

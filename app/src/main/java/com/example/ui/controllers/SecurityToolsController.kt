@@ -5,7 +5,9 @@ import android.net.Uri
 import com.example.R
 import com.example.data.local.PdfRepository
 import com.example.data.pdf.PdfEngine
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,6 +28,11 @@ class SecurityToolsController(
     private val publishCompletedOutput: suspend (File, String, String) -> Unit
 ) {
     private fun str(resId: Int, vararg args: Any): String = application.getString(resId, *args)
+
+    private var encryptLoadJob: Job? = null
+    private var encryptExecuteJob: Job? = null
+    private var unlockLoadJob: Job? = null
+    private var unlockExecuteJob: Job? = null
 
     // --- ENCRYPT STATE ---
     private val _encryptSourceUri = MutableStateFlow<Uri?>(null)
@@ -59,18 +66,26 @@ class SecurityToolsController(
     }
 
     fun loadPdfForEncrypt(uri: Uri) {
-        scope.launch {
+        encryptLoadJob?.cancel()
+        encryptLoadJob = scope.launch {
             setProcessing(true, str(R.string.vm_reading_pdf))
+            _encryptUserPassword.value = ""
+            _encryptOwnerPassword.value = ""
             try {
                 val file = PdfEngine.convertAnyFileToPdf(application, uri)
+                val pageCount = PdfEngine.getPageCount(file)
+                if (pageCount <= 0) {
+                    showMessage(str(R.string.vm_error_load_pdf, "0 pages"))
+                    return@launch
+                }
                 _encryptSourceUri.value = Uri.fromFile(file)
                 _encryptSourceFile.value = file
-
-                val pageCount = PdfEngine.getPageCount(file)
                 _encryptPageCount.value = pageCount
                 recordRecentFile(file, pageCount)
 
                 _encryptOutputName.value = "Secure_${file.name}"
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 showMessage(str(R.string.vm_error_load_pdf, e.localizedMessage ?: ""))
             } finally {
@@ -80,6 +95,7 @@ class SecurityToolsController(
     }
 
     fun executeEncrypt() {
+        if (encryptExecuteJob?.isActive == true) return
         val uri = _encryptSourceUri.value ?: run {
             showMessage(str(R.string.vm_select_pdf_first))
             return
@@ -90,9 +106,9 @@ class SecurityToolsController(
             showMessage(str(R.string.vm_enter_password_first))
             return
         }
-        val ownerPw = _encryptOwnerPassword.value.takeIf { it.isNotBlank() } ?: (userPw + "_owner")
+        val ownerPw = _encryptOwnerPassword.value.takeIf { it.isNotBlank() } ?: userPw
 
-        scope.launch {
+        encryptExecuteJob = scope.launch {
             setProcessing(true, str(R.string.vm_encrypting_pdf))
             try {
                 val outputFile = repository.encryptPdf(
@@ -103,11 +119,16 @@ class SecurityToolsController(
                     outputName = _encryptOutputName.value,
                     originalSizeBytes = file.length()
                 )
+                // Clear sensitive plaintext passwords from memory after encryption completes
+                _encryptUserPassword.value = ""
+                _encryptOwnerPassword.value = ""
                 publishCompletedOutput(
                     outputFile,
                     "encrypt",
                     str(R.string.vm_export_saved_summary, outputFile.name, PdfEngine.formatFileSize(outputFile.length()))
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 showMessage(str(R.string.vm_error_operation_failed, e.localizedMessage ?: ""))
             } finally {
@@ -150,7 +171,8 @@ class SecurityToolsController(
     }
 
     fun loadPdfForUnlock(uri: Uri) {
-        scope.launch {
+        unlockLoadJob?.cancel()
+        unlockLoadJob = scope.launch {
             setProcessing(true, str(R.string.vm_inspecting_security))
             _unlockPasswordError.value = false
             _unlockPassword.value = ""
@@ -165,6 +187,8 @@ class SecurityToolsController(
 
                 val baseName = file.nameWithoutExtension.ifBlank { "Document" }
                 _unlockOutputName.value = "${baseName}_Unlocked.pdf"
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 showMessage(str(R.string.vm_error_load_pdf, e.localizedMessage ?: ""))
             } finally {
@@ -174,6 +198,7 @@ class SecurityToolsController(
     }
 
     fun executeUnlock() {
+        if (unlockExecuteJob?.isActive == true) return
         val uri = _unlockSourceUri.value ?: run {
             showMessage(str(R.string.vm_select_pdf_first))
             return
@@ -187,7 +212,7 @@ class SecurityToolsController(
             return
         }
 
-        scope.launch {
+        unlockExecuteJob = scope.launch {
             setProcessing(true, str(R.string.vm_decrypting_pdf))
             _unlockPasswordError.value = false
             try {
@@ -198,11 +223,14 @@ class SecurityToolsController(
                     outputName = _unlockOutputName.value,
                     originalSizeBytes = file.length()
                 )
+                _unlockPassword.value = ""
                 publishCompletedOutput(
                     outputFile,
                     "unlock",
                     str(R.string.vm_export_saved_summary, outputFile.name, PdfEngine.formatFileSize(outputFile.length()))
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: PdfEngine.InvalidPdfPasswordException) {
                 _unlockPasswordError.value = true
                 showMessage(str(R.string.unlock_wrong_password))

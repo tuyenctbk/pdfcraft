@@ -206,8 +206,10 @@ class MainActivity : ComponentActivity() {
                         android.content.Intent.ACTION_VIEW -> {
                             val uri = currentIntent.data
                             if (uri != null) {
-                                // Bypass onboarding when a user opens an external PDF directly
+                                // Bypass onboarding and dismiss any stale dialogs when opening an external PDF
                                 viewModel.completeOnboarding()
+                                viewModel.dismissAllTransientDialogs()
+                                viewModel.closeViewer()
                                 val localFile = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                     com.example.data.pdf.PdfEngine.convertAnyFileToPdf(applicationContext, uri)
                                 }
@@ -222,6 +224,8 @@ class MainActivity : ComponentActivity() {
                                 ?: currentIntent.data
                             if (streamUri != null) {
                                 viewModel.completeOnboarding()
+                                viewModel.dismissAllTransientDialogs()
+                                viewModel.closeViewer()
                                 if (isImageUri(streamUri, mimeType)) {
                                     viewModel.clearImagesToPdf()
                                     viewModel.addImagesToPdf(listOf(streamUri))
@@ -241,6 +245,8 @@ class MainActivity : ComponentActivity() {
                             val uris = currentIntent.getParcelableArrayListExtra<android.net.Uri>(android.content.Intent.EXTRA_STREAM)
                             if (!uris.isNullOrEmpty()) {
                                 viewModel.completeOnboarding()
+                                viewModel.dismissAllTransientDialogs()
+                                viewModel.closeViewer()
                                 if (uris.all { isImageUri(it, mimeType) }) {
                                     viewModel.clearImagesToPdf()
                                     viewModel.addImagesToPdf(uris)
@@ -255,6 +261,7 @@ class MainActivity : ComponentActivity() {
                         else -> {
                             resolveShortcutTool(action)?.let { shortcutTool ->
                                 viewModel.completeOnboarding()
+                                viewModel.dismissAllTransientDialogs()
                                 viewModel.closeViewer()
                                 viewModel.setActiveTool(shortcutTool)
                             }
@@ -325,7 +332,9 @@ fun PDFCraftApp(
 
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val latestRemoteVersionCode by com.example.data.remote.FirebaseConfigManager.latestVersionCode.collectAsStateWithLifecycle()
+    val latestRemoteVersionCode by FirebaseConfigManager.latestVersionCode.collectAsStateWithLifecycle()
+    val latestRemoteVersionName by FirebaseConfigManager.latestVersionName.collectAsStateWithLifecycle()
+    val updateReleaseNotes by FirebaseConfigManager.updateReleaseNotes.collectAsStateWithLifecycle()
 
     LaunchedEffect(latestRemoteVersionCode, isOnboardingCompleted, activeViewerFile, activeTool) {
         if (isOnboardingCompleted && activeViewerFile == null && activeTool == null) {
@@ -521,8 +530,8 @@ fun PDFCraftApp(
 
     if (showUpdateDialog) {
         SuggestUpdateDialog(
-            versionName = FirebaseConfigManager.latestVersionName.value,
-            releaseNotes = FirebaseConfigManager.updateReleaseNotes.value,
+            versionName = latestRemoteVersionName,
+            releaseNotes = updateReleaseNotes,
             onUpdateNow = { ctx -> viewModel.openPlayStoreForUpdate(ctx) },
             onLater = { viewModel.dismissUpdateDialog(skipThisVersion = false) },
             onSkipVersion = { viewModel.dismissUpdateDialog(skipThisVersion = true) }
@@ -533,7 +542,7 @@ fun PDFCraftApp(
         PdfViewerDialog(
             file = file,
             onDismiss = { viewModel.closeViewer() },
-            onSendToTool = { tool -> viewModel.sendViewerFileToTool(file, tool) }
+            onSendToTool = { targetFile, tool -> viewModel.sendViewerFileToTool(targetFile, tool) }
         )
     }
 

@@ -153,6 +153,10 @@ fun HubScreen(
         base.sortedByDescending { favoriteFilePaths.contains(it.filePath) }
     }
 
+    LaunchedEffect(pinnedTools) {
+        toolCardBounds.keys.retainAll(pinnedTools.toSet())
+    }
+
     LaunchedEffect(showToolCoachmark, coachmarkStepIndex) {
         if (showToolCoachmark) {
             val targetOp = DEFAULT_COACHMARK_STEPS.getOrNull(coachmarkStepIndex)?.targetOperation
@@ -761,7 +765,10 @@ fun HubScreen(
                                     modifier = Modifier.testTag("hub_starred_recent_chip")
                                 )
                                 TextButton(
-                                    onClick = { viewModel.clearRecentFiles() },
+                                    onClick = {
+                                        showOnlyStarredRecent = false
+                                        viewModel.clearRecentFiles()
+                                    },
                                     modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                                 ) {
@@ -1072,16 +1079,26 @@ fun QuickActionCard(
                 }
 
                 if (badge != null) {
+                    val badgeTint = if (isDark) {
+                        accentColor
+                    } else {
+                        Color(
+                            red = accentColor.red * 0.62f,
+                            green = accentColor.green * 0.62f,
+                            blue = accentColor.blue * 0.62f,
+                            alpha = 1f
+                        )
+                    }
                     Surface(
                         shape = RoundedCornerShape(5.dp),
-                        color = accentColor.copy(alpha = if (isDark) 0.18f else 0.13f)
+                        color = accentColor.copy(alpha = if (isDark) 0.18f else 0.14f)
                     ) {
                         Text(
                             text = badge,
                             fontFamily = JetBrainsMonoFamily,
                             fontSize = 8.sp,
                             fontWeight = FontWeight.Bold,
-                            color = accentColor,
+                            color = badgeTint,
                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                         )
                     }

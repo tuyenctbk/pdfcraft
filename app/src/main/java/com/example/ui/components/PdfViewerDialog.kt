@@ -1,26 +1,13 @@
 package com.example.ui.components
 
-import android.content.ClipData
-import android.content.Context
-import android.content.Intent
-import android.graphics.Bitmap
-import android.os.Bundle
-import android.os.CancellationSignal
-import android.os.ParcelFileDescriptor
-import android.print.PageRange
-import android.print.PrintAttributes
-import android.print.PrintDocumentAdapter
-import android.print.PrintDocumentInfo
-import android.print.PrintManager
 import android.speech.tts.TextToSpeech
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroidSize
@@ -41,16 +28,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.BrandingWatermark
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -61,22 +48,23 @@ import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Compress
+import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DashboardCustomize
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PauseCircle
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.RestartAlt
@@ -84,10 +72,10 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
@@ -121,26 +109,23 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.core.content.FileProvider
 import com.example.R
 import com.example.data.local.PdfOperationType
 import com.example.data.pdf.PdfEngine
@@ -148,11 +133,7 @@ import com.example.ui.screens.PdfPreviewOperationMode
 import com.example.ui.screens.PdfPreviewScreenDialog
 import com.example.ui.screens.PdfRendererController
 import com.example.ui.util.ReaderProgressStore
-import com.tom_roush.pdfbox.pdmodel.PDDocument
-import com.tom_roush.pdfbox.text.PDFTextStripper
 import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
 import java.util.Locale
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
@@ -160,7 +141,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 internal enum class ViewerReadingMode {
     DAY,
@@ -172,7 +152,7 @@ internal enum class ViewerReadingMode {
 fun PdfViewerDialog(
     file: File,
     onDismiss: () -> Unit,
-    onSendToTool: ((PdfOperationType) -> Unit)? = null
+    onSendToTool: ((File, PdfOperationType) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -219,17 +199,17 @@ fun PdfViewerDialog(
     var showOutlineDialog by remember { mutableStateOf(false) }
     var showJumpToPageDialog by remember { mutableStateOf(false) }
 
-    // Zoom & Pan state
-    var zoomScale by remember { mutableFloatStateOf(1f) }
-    var panOffsetX by remember { mutableFloatStateOf(0f) }
-    var panOffsetY by remember { mutableFloatStateOf(0f) }
+    // Zoom & Pan state (reset whenever activeFile changes)
+    var zoomScale by remember(activeFile.absolutePath) { mutableFloatStateOf(1f) }
+    var panOffsetX by remember(activeFile.absolutePath) { mutableFloatStateOf(0f) }
+    var panOffsetY by remember(activeFile.absolutePath) { mutableFloatStateOf(0f) }
 
-    // Search state
-    var isSearchActive by remember { mutableStateOf(false) }
-    var searchQuery by remember { mutableStateOf("") }
-    var searchResults by remember { mutableStateOf<List<PdfEngine.PdfSearchResult>>(emptyList()) }
-    var currentMatchIndex by remember { mutableIntStateOf(0) }
-    var isSearching by remember { mutableStateOf(false) }
+    // Search state (reset whenever activeFile changes)
+    var isSearchActive by remember(activeFile.absolutePath) { mutableStateOf(false) }
+    var searchQuery by remember(activeFile.absolutePath) { mutableStateOf("") }
+    var searchResults by remember(activeFile.absolutePath) { mutableStateOf<List<PdfEngine.PdfSearchResult>>(emptyList()) }
+    var currentMatchIndex by remember(activeFile.absolutePath) { mutableIntStateOf(0) }
+    var isSearching by remember(activeFile.absolutePath) { mutableStateOf(false) }
 
     // Offline Text-To-Speech (Read Aloud) state
     var ttsEngine by remember { mutableStateOf<TextToSpeech?>(null) }
@@ -251,7 +231,10 @@ fun PdfViewerDialog(
 
     DisposableEffect(rendererController) {
         onDispose {
-            progressStore.saveLastPageIndex(latestFilePath, latestPageIndex)
+            // Only persist if this controller still matches the active file so switching files never clobbers the prior file's page
+            if (rendererController.file.absolutePath == latestFilePath) {
+                progressStore.saveLastPageIndex(rendererController.file.absolutePath, latestPageIndex)
+            }
             CoroutineScope(Dispatchers.IO).launch {
                 rendererController.close()
             }
@@ -436,12 +419,23 @@ fun PdfViewerDialog(
         }
     }
 
-    // Pre-warm next and previous pages in paged mode
-    LaunchedEffect(rendererController, currentPageIndex, totalPages) {
+    // Pre-warm adjacent pages matching active single/dual-page render width
+    LaunchedEffect(rendererController, currentPageIndex, totalPages, isDualPageMode) {
         if (totalPages <= 0) return@LaunchedEffect
-        listOf(currentPageIndex + 1, currentPageIndex - 1).forEach { adj ->
-            if (adj in 0 until totalPages && rendererController.getCachedHighRes(adj, renderWidthPx) == null) {
-                rendererController.renderPage(adj, renderWidthPx, highRes = true)
+        val effectiveRenderWidth = if (isDualPageMode) {
+            (renderWidthPx * 0.68f).toInt().coerceIn(320, 1100)
+        } else {
+            renderWidthPx
+        }
+        val targets = if (isDualPageMode) {
+            val spreadStart = (currentPageIndex / 2) * 2
+            listOf(spreadStart + 2, spreadStart + 3, spreadStart - 2, spreadStart - 1)
+        } else {
+            listOf(currentPageIndex + 1, currentPageIndex - 1)
+        }
+        targets.forEach { adj ->
+            if (adj in 0 until totalPages && rendererController.getCachedHighRes(adj, effectiveRenderWidth) == null) {
+                rendererController.renderPage(adj, effectiveRenderWidth, highRes = true)
             }
         }
     }
@@ -459,6 +453,7 @@ fun PdfViewerDialog(
             currentMatchIndex = 0
             isSearching = false
             if (results.isNotEmpty()) {
+                isAutoScrollPlaying = false
                 currentPageIndex = results[0].pageIndex
             }
         }
@@ -701,7 +696,7 @@ fun PdfViewerDialog(
                                     },
                                     leadingIcon = {
                                         Icon(
-                                            imageVector = Icons.Default.MenuBook,
+                                            imageVector = Icons.AutoMirrored.Filled.MenuBook,
                                             contentDescription = null,
                                             modifier = Modifier.size(14.dp)
                                         )
@@ -859,14 +854,29 @@ fun PdfViewerDialog(
                                             } else {
                                                 coroutineScope.launch {
                                                     val pageText = extractSinglePageText(activeFile, currentPageIndex + 1)
-                                                    if (pageText.isNotBlank()) {
-                                                        isSpeaking = true
-                                                        ttsEngine?.speak(
+                                                    if (pageText.isBlank()) {
+                                                        Toast.makeText(
+                                                            context,
+                                                            context.getString(R.string.viewer_read_aloud_empty),
+                                                            Toast.LENGTH_SHORT
+                                                        ).show()
+                                                    } else {
+                                                        val speakRes = ttsEngine?.speak(
                                                             pageText.take(3800),
                                                             TextToSpeech.QUEUE_FLUSH,
                                                             null,
                                                             "pdf_page_${currentPageIndex}"
                                                         )
+                                                        if (speakRes == TextToSpeech.SUCCESS) {
+                                                            isSpeaking = true
+                                                        } else {
+                                                            isSpeaking = false
+                                                            Toast.makeText(
+                                                                context,
+                                                                context.getString(R.string.viewer_read_aloud_error),
+                                                                Toast.LENGTH_SHORT
+                                                            ).show()
+                                                        }
                                                     }
                                                 }
                                             }
@@ -984,6 +994,7 @@ fun PdfViewerDialog(
                                                     IconButton(
                                                         onClick = {
                                                             if (currentMatchIndex > 0) {
+                                                                isAutoScrollPlaying = false
                                                                 currentMatchIndex--
                                                                 currentPageIndex = searchResults[currentMatchIndex].pageIndex
                                                             }
@@ -1001,6 +1012,7 @@ fun PdfViewerDialog(
                                                     IconButton(
                                                         onClick = {
                                                             if (currentMatchIndex < searchResults.size - 1) {
+                                                                isAutoScrollPlaying = false
                                                                 currentMatchIndex++
                                                                 currentPageIndex = searchResults[currentMatchIndex].pageIndex
                                                             }
@@ -1094,7 +1106,7 @@ fun PdfViewerDialog(
                                     if (onSendToTool != null) {
                                         Spacer(modifier = Modifier.height(20.dp))
                                         Button(
-                                            onClick = { onSendToTool(PdfOperationType.UNLOCK) },
+                                            onClick = { onSendToTool(activeFile, PdfOperationType.UNLOCK) },
                                             shape = RoundedCornerShape(12.dp),
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -1118,15 +1130,17 @@ fun PdfViewerDialog(
                                 .pointerInput(rendererController) {
                                     awaitEachGesture {
                                         awaitFirstDown(requireUnconsumed = false)
+                                        var panUnlocked = false
+                                        var cumulativePan = Offset.Zero
+                                        val touchSlop = viewConfiguration.touchSlop
                                         do {
                                             val event = awaitPointerEvent()
                                             val pressedCount = event.changes.count { it.pressed }
-                                            val shouldTransform = pressedCount >= 2 || currentZoom > 1.02f
-                                            if (shouldTransform) {
+                                            if (pressedCount >= 2) {
                                                 val zoomChange = event.calculateZoom()
                                                 val panChange = event.calculatePan()
                                                 val centroidSize = event.calculateCentroidSize(useCurrent = false)
-                                                if (pressedCount >= 2 || centroidSize > 0f || currentZoom > 1.02f) {
+                                                if (centroidSize > 0f || zoomChange != 1f) {
                                                     val newScale = (zoomScale * zoomChange).coerceIn(1f, 4.5f)
                                                     zoomScale = newScale
                                                     if (newScale > 1.02f) {
@@ -1142,11 +1156,29 @@ fun PdfViewerDialog(
                                                         if (it.positionChanged()) it.consume()
                                                     }
                                                 }
+                                            } else if (pressedCount == 1 && currentZoom > 1.02f) {
+                                                // Only intercept single-finger drag after exceeding touch slop so single/double taps still work
+                                                val panChange = event.calculatePan()
+                                                if (!panUnlocked) {
+                                                    cumulativePan += panChange
+                                                    if (cumulativePan.getDistance() > touchSlop) {
+                                                        panUnlocked = true
+                                                    }
+                                                }
+                                                if (panUnlocked) {
+                                                    val maxPanX = size.width * 0.55f * (zoomScale - 1f)
+                                                    val maxPanY = size.height * 0.55f * (zoomScale - 1f)
+                                                    panOffsetX = (panOffsetX + panChange.x).coerceIn(-maxPanX, maxPanX)
+                                                    panOffsetY = (panOffsetY + panChange.y).coerceIn(-maxPanY, maxPanY)
+                                                    event.changes.forEach {
+                                                        if (it.positionChanged()) it.consume()
+                                                    }
+                                                }
                                             }
                                         } while (event.changes.any { it.pressed })
                                     }
                                 }
-                                .pointerInput(totalPages, isVerticalScrollMode) {
+                                .pointerInput(totalPages, isVerticalScrollMode, isDualPageMode) {
                                     detectTapGestures(
                                         onDoubleTap = {
                                             if (zoomScale > 1.2f) {
@@ -1161,18 +1193,22 @@ fun PdfViewerDialog(
                                             if (zoomScale <= 1.02f && !isVerticalScrollMode) {
                                                 val leftThreshold = size.width * 0.18f
                                                 val rightThreshold = size.width * 0.82f
+                                                val prevPage = if (isDualPageMode) ((currentPageIndex / 2) - 1) * 2 else currentPageIndex - 1
+                                                val nextPage = if (isDualPageMode) ((currentPageIndex / 2) + 1) * 2 else currentPageIndex + 1
                                                 when {
-                                                    tapOffset.x < leftThreshold && currentPageIndex > 0 -> {
-                                                        currentPageIndex--
+                                                    tapOffset.x < leftThreshold && prevPage >= 0 -> {
+                                                        isAutoScrollPlaying = false
+                                                        currentPageIndex = prevPage
                                                     }
-                                                    tapOffset.x > rightThreshold && currentPageIndex < totalPages - 1 -> {
-                                                        currentPageIndex++
+                                                    tapOffset.x > rightThreshold && nextPage < totalPages -> {
+                                                        isAutoScrollPlaying = false
+                                                        currentPageIndex = nextPage
                                                     }
                                                     else -> {
                                                         isControlsVisible = !isControlsVisible
                                                     }
                                                 }
-                                            } else if (zoomScale <= 1.02f) {
+                                            } else {
                                                 isControlsVisible = !isControlsVisible
                                             }
                                         }
@@ -1337,6 +1373,7 @@ fun PdfViewerDialog(
                                         Spacer(modifier = Modifier.width(6.dp))
                                         TextButton(
                                             onClick = {
+                                                isAutoScrollPlaying = false
                                                 resumedFromPage = null
                                                 currentPageIndex = 0
                                             },
@@ -1410,6 +1447,7 @@ fun PdfViewerDialog(
                                             .coerceIn(0, totalPages - 1)
                                         sliderDragPage = null
                                         if (target != currentPageIndex) {
+                                            isAutoScrollPlaying = false
                                             currentPageIndex = target
                                         }
                                     },
@@ -1431,15 +1469,24 @@ fun PdfViewerDialog(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                val prevPageTarget = if (isDualPageMode) ((currentPageIndex / 2) - 1) * 2 else currentPageIndex - 1
+                                val nextPageTarget = if (isDualPageMode) ((currentPageIndex / 2) + 1) * 2 else currentPageIndex + 1
+                                val canGoPrev = prevPageTarget >= 0
+                                val canGoNext = nextPageTarget < totalPages
                                 IconButton(
-                                    onClick = { if (currentPageIndex > 0) currentPageIndex-- },
-                                    enabled = currentPageIndex > 0,
+                                    onClick = {
+                                        if (canGoPrev) {
+                                            isAutoScrollPlaying = false
+                                            currentPageIndex = prevPageTarget
+                                        }
+                                    },
+                                    enabled = canGoPrev,
                                     modifier = Modifier.testTag("viewer_prev_page")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.ChevronLeft,
                                         contentDescription = stringResource(R.string.preview_action_previous),
-                                        tint = if (currentPageIndex > 0) colorScheme.primary else colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                                        tint = if (canGoPrev) colorScheme.primary else colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
                                     )
                                 }
 
@@ -1465,14 +1512,19 @@ fun PdfViewerDialog(
                                 }
 
                                 IconButton(
-                                    onClick = { if (currentPageIndex < totalPages - 1) currentPageIndex++ },
-                                    enabled = currentPageIndex < totalPages - 1,
+                                    onClick = {
+                                        if (canGoNext) {
+                                            isAutoScrollPlaying = false
+                                            currentPageIndex = nextPageTarget
+                                        }
+                                    },
+                                    enabled = canGoNext,
                                     modifier = Modifier.testTag("viewer_next_page")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.ChevronRight,
                                         contentDescription = stringResource(R.string.preview_action_next),
-                                        tint = if (currentPageIndex < totalPages - 1) colorScheme.primary else colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                                        tint = if (canGoNext) colorScheme.primary else colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
                                     )
                                 }
                             }
@@ -1574,69 +1626,105 @@ fun PdfViewerDialog(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     AssistChip(
-                                        onClick = { onSendToTool(PdfOperationType.DOCUMENT_INFO) },
+                                        onClick = { onSendToTool(activeFile, PdfOperationType.DOCUMENT_INFO) },
                                         label = { Text(stringResource(R.string.tool_doc_info_title), fontSize = 11.sp, color = colorScheme.onSurface) },
                                         leadingIcon = { Icon(Icons.Default.Info, contentDescription = null, tint = colorScheme.primary, modifier = Modifier.size(14.dp)) },
                                         border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = colorScheme.outlineVariant)
                                     )
                                     AssistChip(
-                                        onClick = { onSendToTool(PdfOperationType.SIGN) },
+                                        onClick = { onSendToTool(activeFile, PdfOperationType.SIGN) },
                                         label = { Text(stringResource(R.string.viewer_send_to_sign), fontSize = 11.sp, color = colorScheme.onSurface) },
                                         leadingIcon = { Icon(Icons.Default.Draw, contentDescription = null, tint = colorScheme.primary, modifier = Modifier.size(14.dp)) },
                                         border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = colorScheme.outlineVariant)
                                     )
                                     AssistChip(
-                                        onClick = { onSendToTool(PdfOperationType.FILL_FORM) },
+                                        onClick = { onSendToTool(activeFile, PdfOperationType.FILL_FORM) },
                                         label = { Text(stringResource(R.string.tool_fill_form_title), fontSize = 11.sp, color = colorScheme.onSurface) },
                                         leadingIcon = { Icon(Icons.Default.EditNote, contentDescription = null, tint = colorScheme.primary, modifier = Modifier.size(14.dp)) },
                                         border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = colorScheme.outlineVariant)
                                     )
                                     AssistChip(
-                                        onClick = { onSendToTool(PdfOperationType.REDACT) },
+                                        onClick = { onSendToTool(activeFile, PdfOperationType.REDACT) },
                                         label = { Text(stringResource(R.string.tool_redact_title), fontSize = 11.sp, color = colorScheme.onSurface) },
                                         leadingIcon = { Icon(Icons.Default.VisibilityOff, contentDescription = null, tint = colorScheme.primary, modifier = Modifier.size(14.dp)) },
                                         border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = colorScheme.outlineVariant)
                                     )
                                     AssistChip(
-                                        onClick = { onSendToTool(PdfOperationType.MARKUP) },
+                                        onClick = { onSendToTool(activeFile, PdfOperationType.MARKUP) },
                                         label = { Text(stringResource(R.string.tool_markup_title), fontSize = 11.sp, color = colorScheme.onSurface) },
                                         leadingIcon = { Icon(Icons.Default.Gesture, contentDescription = null, tint = colorScheme.primary, modifier = Modifier.size(14.dp)) },
                                         border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = colorScheme.outlineVariant)
                                     )
                                     AssistChip(
-                                        onClick = { onSendToTool(PdfOperationType.ORGANIZE_PAGES) },
+                                        onClick = { onSendToTool(activeFile, PdfOperationType.ORGANIZE_PAGES) },
                                         label = { Text(stringResource(R.string.tool_organize_pages_title), fontSize = 11.sp, color = colorScheme.onSurface) },
                                         leadingIcon = { Icon(Icons.Default.DashboardCustomize, contentDescription = null, tint = colorScheme.primary, modifier = Modifier.size(14.dp)) },
                                         border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = colorScheme.outlineVariant)
                                     )
                                     AssistChip(
-                                        onClick = { onSendToTool(PdfOperationType.CROP) },
+                                        onClick = { onSendToTool(activeFile, PdfOperationType.SPLIT) },
+                                        label = { Text(stringResource(R.string.tool_split_title), fontSize = 11.sp, color = colorScheme.onSurface) },
+                                        leadingIcon = { Icon(Icons.Default.ContentCut, contentDescription = null, tint = colorScheme.primary, modifier = Modifier.size(14.dp)) },
+                                        border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = colorScheme.outlineVariant)
+                                    )
+                                    AssistChip(
+                                        onClick = { onSendToTool(activeFile, PdfOperationType.CROP) },
                                         label = { Text(stringResource(R.string.tool_crop_title), fontSize = 11.sp, color = colorScheme.onSurface) },
                                         leadingIcon = { Icon(Icons.Default.Crop, contentDescription = null, tint = colorScheme.primary, modifier = Modifier.size(14.dp)) },
                                         border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = colorScheme.outlineVariant)
                                     )
                                     AssistChip(
-                                        onClick = { onSendToTool(PdfOperationType.COMPRESS) },
+                                        onClick = { onSendToTool(activeFile, PdfOperationType.COMPRESS) },
                                         label = { Text(stringResource(R.string.viewer_send_to_compress), fontSize = 11.sp, color = colorScheme.onSurface) },
                                         leadingIcon = { Icon(Icons.Default.Compress, contentDescription = null, tint = colorScheme.primary, modifier = Modifier.size(14.dp)) },
                                         border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = colorScheme.outlineVariant)
                                     )
                                     AssistChip(
-                                        onClick = { onSendToTool(PdfOperationType.ROTATE) },
+                                        onClick = { onSendToTool(activeFile, PdfOperationType.ROTATE) },
                                         label = { Text(stringResource(R.string.viewer_send_to_rotate), fontSize = 11.sp, color = colorScheme.onSurface) },
                                         leadingIcon = { Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = null, tint = colorScheme.primary, modifier = Modifier.size(14.dp)) },
                                         border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = colorScheme.outlineVariant)
                                     )
                                     AssistChip(
-                                        onClick = { onSendToTool(PdfOperationType.PDF_TO_TEXT) },
+                                        onClick = { onSendToTool(activeFile, PdfOperationType.WATERMARK) },
+                                        label = { Text(stringResource(R.string.tool_watermark_title), fontSize = 11.sp, color = colorScheme.onSurface) },
+                                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.BrandingWatermark, contentDescription = null, tint = colorScheme.primary, modifier = Modifier.size(14.dp)) },
+                                        border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = colorScheme.outlineVariant)
+                                    )
+                                    AssistChip(
+                                        onClick = { onSendToTool(activeFile, PdfOperationType.PAGE_NUMBER) },
+                                        label = { Text(stringResource(R.string.tool_page_number_title), fontSize = 11.sp, color = colorScheme.onSurface) },
+                                        leadingIcon = { Icon(Icons.Default.FormatListNumbered, contentDescription = null, tint = colorScheme.primary, modifier = Modifier.size(14.dp)) },
+                                        border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = colorScheme.outlineVariant)
+                                    )
+                                    AssistChip(
+                                        onClick = { onSendToTool(activeFile, PdfOperationType.ENCRYPT) },
+                                        label = { Text(stringResource(R.string.tool_encrypt_title), fontSize = 11.sp, color = colorScheme.onSurface) },
+                                        leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = colorScheme.primary, modifier = Modifier.size(14.dp)) },
+                                        border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = colorScheme.outlineVariant)
+                                    )
+                                    AssistChip(
+                                        onClick = { onSendToTool(activeFile, PdfOperationType.UNLOCK) },
+                                        label = { Text(stringResource(R.string.tool_unlock_title), fontSize = 11.sp, color = colorScheme.onSurface) },
+                                        leadingIcon = { Icon(Icons.Default.LockOpen, contentDescription = null, tint = colorScheme.primary, modifier = Modifier.size(14.dp)) },
+                                        border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = colorScheme.outlineVariant)
+                                    )
+                                    AssistChip(
+                                        onClick = { onSendToTool(activeFile, PdfOperationType.METADATA) },
+                                        label = { Text(stringResource(R.string.tool_metadata_title), fontSize = 11.sp, color = colorScheme.onSurface) },
+                                        leadingIcon = { Icon(Icons.Default.Tune, contentDescription = null, tint = colorScheme.primary, modifier = Modifier.size(14.dp)) },
+                                        border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = colorScheme.outlineVariant)
+                                    )
+                                    AssistChip(
+                                        onClick = { onSendToTool(activeFile, PdfOperationType.PDF_TO_TEXT) },
                                         label = { Text(stringResource(R.string.viewer_send_to_text), fontSize = 11.sp, color = colorScheme.onSurface) },
                                         leadingIcon = { Icon(Icons.Default.Description, contentDescription = null, tint = colorScheme.primary, modifier = Modifier.size(14.dp)) },
                                         border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = colorScheme.outlineVariant)
                                     )
                                     AssistChip(
-                                        onClick = { onSendToTool(PdfOperationType.UNLOCK) },
-                                        label = { Text(stringResource(R.string.tool_unlock_title), fontSize = 11.sp, color = colorScheme.onSurface) },
-                                        leadingIcon = { Icon(Icons.Default.LockOpen, contentDescription = null, tint = colorScheme.primary, modifier = Modifier.size(14.dp)) },
+                                        onClick = { onSendToTool(activeFile, PdfOperationType.PDF_TO_IMAGES) },
+                                        label = { Text(stringResource(R.string.tool_pdf_to_images_title), fontSize = 11.sp, color = colorScheme.onSurface) },
+                                        leadingIcon = { Icon(Icons.Default.PhotoLibrary, contentDescription = null, tint = colorScheme.primary, modifier = Modifier.size(14.dp)) },
                                         border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = colorScheme.outlineVariant)
                                     )
                                 }
@@ -1656,9 +1744,11 @@ fun PdfViewerDialog(
             initialPageIndex = currentPageIndex,
             initialGridMode = true,
             onPageSelected = { selectedPage ->
+                isAutoScrollPlaying = false
                 currentPageIndex = selectedPage
             },
             onModifiedPdfSaved = { savedFile ->
+                isAutoScrollPlaying = false
                 activeFile = savedFile
                 currentPageIndex = 0
                 showThumbnailGridDialog = false
@@ -1673,6 +1763,7 @@ fun PdfViewerDialog(
             currentPageIndex = currentPageIndex,
             totalPages = totalPages,
             onSelectPage = { page ->
+                isAutoScrollPlaying = false
                 currentPageIndex = page.coerceIn(0, (totalPages - 1).coerceAtLeast(0))
                 showBookmarksDialog = false
             },
@@ -1689,6 +1780,7 @@ fun PdfViewerDialog(
             isLoading = isOutlineLoading,
             currentPageIndex = currentPageIndex,
             onSelectPage = { page ->
+                isAutoScrollPlaying = false
                 currentPageIndex = page.coerceIn(0, (totalPages - 1).coerceAtLeast(0))
                 showOutlineDialog = false
             },
@@ -1701,6 +1793,7 @@ fun PdfViewerDialog(
             currentPageIndex = currentPageIndex,
             totalPages = totalPages,
             onJumpToPage = { page ->
+                isAutoScrollPlaying = false
                 currentPageIndex = page
                 showJumpToPageDialog = false
             },

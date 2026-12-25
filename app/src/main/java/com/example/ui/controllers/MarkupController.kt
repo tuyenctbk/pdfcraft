@@ -8,7 +8,9 @@ import com.example.data.pdf.MarkupStroke
 import com.example.data.pdf.MarkupTool
 import com.example.data.pdf.PdfEngine
 import com.example.data.remote.FirebaseConfigManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -112,15 +114,22 @@ class MarkupController(
         _strokes.value = emptyList()
     }
 
+    private var loadJob: Job? = null
+    private var executeJob: Job? = null
+
     fun loadPdf(uri: Uri) {
-        scope.launch {
+        loadJob?.cancel()
+        loadJob = scope.launch {
             setProcessing(true, str(R.string.vm_reading_pdf))
             try {
                 val file = PdfEngine.convertAnyFileToPdf(application, uri)
+                val count = PdfEngine.getPageCount(file)
+                if (count <= 0) {
+                    showMessage(str(R.string.vm_error_load_pdf, "0 pages"))
+                    return@launch
+                }
                 _sourceUri.value = Uri.fromFile(file)
                 _sourceFile.value = file
-
-                val count = PdfEngine.getPageCount(file)
                 _pageCount.value = count
                 _strokes.value = emptyList()
                 undoStack.clear()
@@ -130,6 +139,8 @@ class MarkupController(
 
                 val baseName = file.nameWithoutExtension.ifBlank { "Document" }
                 _outputName.value = "${baseName}_Markup.pdf"
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 showMessage(str(R.string.vm_error_load_pdf, e.localizedMessage ?: ""))
             } finally {
@@ -139,6 +150,7 @@ class MarkupController(
     }
 
     fun executeMarkup() {
+        if (executeJob?.isActive == true) return
         val uri = _sourceUri.value ?: run {
             showMessage(str(R.string.vm_select_pdf_first))
             return
@@ -150,7 +162,7 @@ class MarkupController(
             return
         }
 
-        scope.launch {
+        executeJob = scope.launch {
             setProcessing(true, str(R.string.vm_saving_markup, currentStrokes.size))
             try {
                 val outputFile = repository.applyMarkups(
@@ -173,6 +185,8 @@ class MarkupController(
                     "pdf_markup_success",
                     mapOf("strokes" to currentStrokes.size)
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 showMessage(str(R.string.vm_error_operation_failed, e.localizedMessage ?: ""))
             } finally {

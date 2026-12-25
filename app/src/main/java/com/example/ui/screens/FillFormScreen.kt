@@ -115,11 +115,12 @@ fun FillFormScreen(
             return@LaunchedEffect
         }
         isRenderingPage = true
+        pageBitmap = null
         pageBitmap = PdfEngine.renderPageThumbnail(
             context = context,
             file = file,
             pageIndex = currentPageIndex.coerceIn(0, (pageCount - 1).coerceAtLeast(0)),
-            targetWidthDp = 960
+            targetWidthDp = 420
         )
         isRenderingPage = false
     }
@@ -377,6 +378,9 @@ fun FillFormScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .horizontalScroll(rememberScrollState()),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
@@ -629,13 +633,9 @@ fun FillFormScreen(
                                                     ) { change, dragAmount ->
                                                         change.consume()
                                                         if (canvasSizePx.width > 0 && canvasSizePx.height > 0) {
-                                                            val nextX = (currentAnn.normalizedX + dragAmount.x / canvasSizePx.width.toFloat())
-                                                                .coerceIn(0.03f, 0.97f)
-                                                            val nextY = (currentAnn.normalizedY + dragAmount.y / canvasSizePx.height.toFloat())
-                                                                .coerceIn(0.03f, 0.97f)
-                                                            viewModel.updateFormAnnotation(
-                                                                currentAnn.copy(normalizedX = nextX, normalizedY = nextY)
-                                                            )
+                                                            val dx = dragAmount.x / canvasSizePx.width.toFloat()
+                                                            val dy = dragAmount.y / canvasSizePx.height.toFloat()
+                                                            viewModel.translateFormAnnotation(currentAnn.id, dx, dy)
                                                         }
                                                     }
                                                 }
@@ -646,7 +646,7 @@ fun FillFormScreen(
                                                         text = ann.text,
                                                         color = annColor,
                                                         fontSize = (ann.fontSizePt * ptToDpScale).coerceIn(8f, 32f).sp,
-                                                        fontWeight = if (ann.isBold || ann.type == PdfAnnotationType.DATE) FontWeight.Bold else FontWeight.Normal,
+                                                        fontWeight = if (ann.isBold) FontWeight.Bold else FontWeight.Normal,
                                                         lineHeight = (ann.fontSizePt * ptToDpScale * 1.25f).coerceIn(10f, 40f).sp
                                                     )
                                                 }

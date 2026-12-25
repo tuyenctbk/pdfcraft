@@ -77,11 +77,12 @@ fun CropScreen(
             return@LaunchedEffect
         }
         isRenderingPage = true
+        pageBitmap = null
         pageBitmap = PdfEngine.renderPageThumbnail(
             context = context,
             file = file,
             pageIndex = currentPageIndex.coerceIn(0, (pageCount - 1).coerceAtLeast(0)),
-            targetWidthDp = 960
+            targetWidthDp = 420
         )
         isRenderingPage = false
     }
@@ -344,11 +345,19 @@ fun CropScreen(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(aspectRatio)
-                                .onSizeChanged { canvasSize = it }
+                        BoxWithConstraints(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            val maxCanvasHeight = 400.dp
+                            val widthBasedHeight = maxWidth / aspectRatio
+                            val fittedHeight = if (widthBasedHeight <= maxCanvasHeight) widthBasedHeight else maxCanvasHeight
+                            val fittedWidth = if (widthBasedHeight <= maxCanvasHeight) maxWidth else maxCanvasHeight * aspectRatio
+
+                            Box(
+                                modifier = Modifier
+                                    .size(width = fittedWidth, height = fittedHeight)
+                                    .onSizeChanged { canvasSize = it }
                                 .pointerInput(sourceFile?.absolutePath) {
                                     detectDragGestures(
                                         onDragStart = { start ->
@@ -443,6 +452,7 @@ fun CropScreen(
                                 // Bottom-Right
                                 drawLine(frameColor, Offset(cropRight, cropBottom), Offset(cropRight - handleLen, cropBottom), handleStroke)
                                 drawLine(frameColor, Offset(cropRight, cropBottom), Offset(cropRight, cropBottom - handleLen), handleStroke)
+                            }
                             }
                         }
                     }

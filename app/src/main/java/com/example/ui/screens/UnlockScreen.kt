@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
@@ -57,6 +58,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -85,7 +87,7 @@ fun UnlockScreen(
     val isProcessing by viewModel.isProcessing.collectAsStateWithLifecycle()
     val processingMessage by viewModel.processingMessage.collectAsStateWithLifecycle()
 
-    var showPassword by remember { mutableStateOf(false) }
+    var showPassword by remember(sourceFile?.absolutePath) { mutableStateOf(false) }
 
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -435,6 +437,10 @@ fun UnlockScreen(
                                         { Text(stringResource(R.string.unlock_wrong_password)) }
                                     } else null,
                                     singleLine = true,
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Password,
+                                        autoCorrectEnabled = false
+                                    ),
                                     visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                                     trailingIcon = {
                                         IconButton(onClick = { showPassword = !showPassword }) {
@@ -473,6 +479,7 @@ fun UnlockScreen(
                 ) {
                     Box(modifier = Modifier.padding(16.dp)) {
                         val canExecute = !isProcessing &&
+                            lockStatus != PdfEngine.PdfLockStatus.UNLOCKED &&
                             (lockStatus != PdfEngine.PdfLockStatus.PASSWORD_REQUIRED || password.isNotEmpty())
                         Button(
                             onClick = { viewModel.executeUnlock() },

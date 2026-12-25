@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -352,13 +353,14 @@ fun LibraryFileBadgesRow(
 fun FolderEditorDialog(
     existingFolder: LibraryFolder?,
     onDismiss: () -> Unit,
-    onSave: (name: String, colorHex: Long) -> Unit,
+    onSave: (name: String, colorHex: Long) -> Boolean,
     onDelete: (() -> Unit)? = null
 ) {
     var nameInput by remember(existingFolder?.id) { mutableStateOf(existingFolder?.name ?: "") }
     var selectedColor by remember(existingFolder?.id) {
         mutableStateOf(existingFolder?.colorHex ?: LibraryOrganizationStore.FOLDER_COLOR_PALETTE.first())
     }
+    var showDuplicateError by remember(existingFolder?.id) { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -376,9 +378,16 @@ fun FolderEditorDialog(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = nameInput,
-                    onValueChange = { nameInput = it },
+                    onValueChange = {
+                        nameInput = it
+                        showDuplicateError = false
+                    },
                     label = { Text(stringResource(R.string.library_folder_name_label)) },
                     placeholder = { Text(stringResource(R.string.library_folder_name_placeholder)) },
+                    isError = showDuplicateError,
+                    supportingText = if (showDuplicateError) {
+                        { Text(stringResource(R.string.library_folder_duplicate_msg)) }
+                    } else null,
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -408,7 +417,10 @@ fun FolderEditorDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onSave(nameInput.trim(), selectedColor) },
+                onClick = {
+                    val saved = onSave(nameInput.trim(), selectedColor)
+                    if (!saved) showDuplicateError = true
+                },
                 enabled = nameInput.trim().isNotEmpty(),
                 modifier = Modifier.testTag("save_folder_button")
             ) {
@@ -429,10 +441,11 @@ fun FolderEditorDialog(
 @Composable
 fun CreateTagDialog(
     onDismiss: () -> Unit,
-    onCreate: (name: String, colorHex: Long) -> Unit
+    onCreate: (name: String, colorHex: Long) -> Boolean
 ) {
     var nameInput by remember { mutableStateOf("") }
     var selectedColor by remember { mutableStateOf(LibraryOrganizationStore.TAG_COLOR_PALETTE.first()) }
+    var showDuplicateError by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -442,9 +455,16 @@ fun CreateTagDialog(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = nameInput,
-                    onValueChange = { nameInput = it },
+                    onValueChange = {
+                        nameInput = it
+                        showDuplicateError = false
+                    },
                     label = { Text(stringResource(R.string.library_tag_name_label)) },
                     placeholder = { Text(stringResource(R.string.library_tag_name_placeholder)) },
+                    isError = showDuplicateError,
+                    supportingText = if (showDuplicateError) {
+                        { Text(stringResource(R.string.library_tag_duplicate_msg)) }
+                    } else null,
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -463,7 +483,10 @@ fun CreateTagDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onCreate(nameInput.trim(), selectedColor) },
+                onClick = {
+                    val created = onCreate(nameInput.trim(), selectedColor)
+                    if (!created) showDuplicateError = true
+                },
                 enabled = nameInput.trim().isNotEmpty(),
                 modifier = Modifier.testTag("save_tag_button")
             ) {
@@ -497,7 +520,7 @@ fun OrganizeFileDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Default.DriveFileMove, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        icon = { Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
         title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

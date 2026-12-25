@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.pdf.PdfEngine
@@ -51,22 +52,22 @@ fun SignScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val sourceUri by viewModel.signSourceUri.collectAsState()
-    val sourceFile by viewModel.signSourceFile.collectAsState()
-    val pageCount by viewModel.signPageCount.collectAsState()
-    val signerName by viewModel.signerName.collectAsState()
-    val signReason by viewModel.signReason.collectAsState()
-    val outputName by viewModel.signOutputName.collectAsState()
-    val targetPageIndex by viewModel.signPageIndex.collectAsState()
-    val normX by viewModel.signNormalizedX.collectAsState()
-    val normY by viewModel.signNormalizedY.collectAsState()
-    val widthFraction by viewModel.signWidthFraction.collectAsState()
-    val drawnBitmap by viewModel.signSignatureBitmap.collectAsState()
-    val includeStamp by viewModel.signIncludeStamp.collectAsState()
-    val includeDate by viewModel.signIncludeDate.collectAsState()
-    val savedSignatureFiles by viewModel.savedSignatureFiles.collectAsState()
-    val isProcessing by viewModel.isProcessing.collectAsState()
-    val processingMessage by viewModel.processingMessage.collectAsState()
+    val sourceUri by viewModel.signSourceUri.collectAsStateWithLifecycle()
+    val sourceFile by viewModel.signSourceFile.collectAsStateWithLifecycle()
+    val pageCount by viewModel.signPageCount.collectAsStateWithLifecycle()
+    val signerName by viewModel.signerName.collectAsStateWithLifecycle()
+    val signReason by viewModel.signReason.collectAsStateWithLifecycle()
+    val outputName by viewModel.signOutputName.collectAsStateWithLifecycle()
+    val targetPageIndex by viewModel.signPageIndex.collectAsStateWithLifecycle()
+    val normX by viewModel.signNormalizedX.collectAsStateWithLifecycle()
+    val normY by viewModel.signNormalizedY.collectAsStateWithLifecycle()
+    val widthFraction by viewModel.signWidthFraction.collectAsStateWithLifecycle()
+    val drawnBitmap by viewModel.signSignatureBitmap.collectAsStateWithLifecycle()
+    val includeStamp by viewModel.signIncludeStamp.collectAsStateWithLifecycle()
+    val includeDate by viewModel.signIncludeDate.collectAsStateWithLifecycle()
+    val savedSignatureFiles by viewModel.savedSignatureFiles.collectAsStateWithLifecycle()
+    val isProcessing by viewModel.isProcessing.collectAsStateWithLifecycle()
+    val processingMessage by viewModel.processingMessage.collectAsStateWithLifecycle()
 
     var showSignaturePad by remember { mutableStateOf(false) }
     var showPlacementDialog by remember { mutableStateOf(false) }
@@ -337,28 +338,31 @@ fun SignScreen(
                                                 shape = RoundedCornerShape(10.dp),
                                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                                 modifier = Modifier
-                                                    .size(width = 112.dp, height = 56.dp)
+                                                    .size(width = 148.dp, height = 58.dp)
                                                     .clip(RoundedCornerShape(10.dp))
                                                     .clickable { viewModel.selectSavedSignature(sigFile) }
                                             ) {
-                                                Box(modifier = Modifier.fillMaxSize()) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxSize(),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
                                                     AsyncImage(
                                                         model = sigFile,
                                                         contentDescription = stringResource(R.string.sign_saved_signatures_label),
                                                         contentScale = ContentScale.Fit,
                                                         modifier = Modifier
-                                                            .fillMaxSize()
-                                                            .padding(start = 6.dp, top = 6.dp, bottom = 6.dp, end = 26.dp)
+                                                            .weight(1f)
+                                                            .fillMaxHeight()
+                                                            .padding(start = 8.dp, top = 6.dp, bottom = 6.dp, end = 2.dp)
                                                     )
                                                     IconButton(
-                                                        onClick = { viewModel.deleteSavedSignature(sigFile) },
-                                                        modifier = Modifier.align(Alignment.TopEnd)
+                                                        onClick = { viewModel.deleteSavedSignature(sigFile) }
                                                     ) {
                                                         Icon(
                                                             imageVector = Icons.Default.Close,
                                                             contentDescription = stringResource(R.string.action_remove),
                                                             tint = MaterialTheme.colorScheme.error,
-                                                            modifier = Modifier.size(14.dp)
+                                                            modifier = Modifier.size(16.dp)
                                                         )
                                                     }
                                                 }

@@ -614,6 +614,16 @@ fun ToolsScreen(
                                     }
 
                                     if (tool.isNew) {
+                                        val badgeTint = if (isDark) {
+                                            tool.iconTint
+                                        } else {
+                                            Color(
+                                                red = tool.iconTint.red * 0.62f,
+                                                green = tool.iconTint.green * 0.62f,
+                                                blue = tool.iconTint.blue * 0.62f,
+                                                alpha = 1f
+                                            )
+                                        }
                                         Surface(
                                             color = tool.iconTint.copy(alpha = if (isDark) 0.18f else 0.14f),
                                             shape = RoundedCornerShape(6.dp)
@@ -621,7 +631,7 @@ fun ToolsScreen(
                                             Text(
                                                 text = stringResource(R.string.hub_badge_new),
                                                 fontFamily = JetBrainsMonoFamily,
-                                                color = tool.iconTint,
+                                                color = badgeTint,
                                                 fontSize = 8.5.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.5.dp)

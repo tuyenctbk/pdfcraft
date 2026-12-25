@@ -2,8 +2,6 @@ package com.example.ui.screens
 import com.example.R
 import androidx.compose.ui.res.stringResource
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,9 +25,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AddPhotoAlternate
-import androidx.compose.material.icons.filled.BrandingWatermark
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Compress
 import androidx.compose.material.icons.filled.ContentCut
@@ -37,7 +35,6 @@ import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.DashboardCustomize
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FolderSpecial
@@ -55,7 +52,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material3.Button
@@ -68,7 +64,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -83,7 +78,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.FileProvider
 import com.example.data.local.PdfOperationType
 import com.example.data.local.PdfProjectEntity
 import com.example.data.pdf.PdfEngine
@@ -171,6 +165,13 @@ fun LibraryScreen(
 
     val folderById = remember(libraryFolders) { libraryFolders.associateBy { it.id } }
     val tagById = remember(libraryTags) { libraryTags.associateBy { it.id } }
+    val activeFileFolderMap = remember(historyList, fileFolderMap) {
+        val activePaths = historyList.mapTo(HashSet()) { it.outputFilePath }
+        fileFolderMap.filterKeys { it in activePaths }
+    }
+    val filterableOperations = remember {
+        PdfOperationType.entries.filter { it != PdfOperationType.EXTRACT }
+    }
 
     val filteredList = remember(
         historyList,
@@ -330,7 +331,7 @@ fun LibraryScreen(
                         LibraryFoldersAndTagsSection(
                             folders = libraryFolders,
                             tags = libraryTags,
-                            fileFolderMap = fileFolderMap,
+                            fileFolderMap = activeFileFolderMap,
                             totalFileCount = historyList.size,
                             selectedFolderId = selectedFolderId,
                             selectedTagId = selectedTagId,
@@ -404,7 +405,7 @@ fun LibraryScreen(
                                             modifier = Modifier.testTag("trigger_bulk_organize_button")
                                         ) {
                                             Icon(
-                                                Icons.Default.DriveFileMove,
+                                                Icons.AutoMirrored.Filled.DriveFileMove,
                                                 contentDescription = stringResource(R.string.library_organize_file),
                                                 tint = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.size(18.dp)
@@ -539,7 +540,11 @@ fun LibraryScreen(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(8.dp))
                                         .background(if (showOnlyFavorites) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
-                                        .clickable { showOnlyFavorites = !showOnlyFavorites }
+                                        .clickable {
+                                            val next = !showOnlyFavorites
+                                            showOnlyFavorites = next
+                                            if (next) filterType = null
+                                        }
                                         .padding(horizontal = 10.dp, vertical = 6.dp)
                                         .testTag("filter_favorites"),
                                     contentAlignment = Alignment.Center
@@ -548,7 +553,7 @@ fun LibraryScreen(
                                 }
                             }
 
-                            items(PdfOperationType.entries) { opType ->
+                            items(filterableOperations) { opType ->
                                 val isSel = filterType == opType && !showOnlyFavorites
                                 Box(
                                     modifier = Modifier
@@ -558,11 +563,17 @@ fun LibraryScreen(
                                             filterType = opType
                                             showOnlyFavorites = false
                                         }
-                                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
                                         .testTag("filter_${opType.name}"),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(opType.name, fontSize = 11.sp, color = if (isSel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        text = libraryOperationLabel(opType),
+                                        fontSize = 11.sp,
+                                        color = if (isSel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
+                                    )
                                 }
                             }
                         }
@@ -723,74 +734,29 @@ fun LibraryScreen(
                             }
 
                             val isStarred = item.isFavorite || favoriteFilePaths.contains(item.outputFilePath)
-                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                IconButton(
-                                    onClick = {
-                                        viewModel.toggleFavorite(item.id, isStarred)
-                                        if (isStarred) {
-                                            viewModel.favoritesStore.removeFavoriteFile(item.outputFilePath)
-                                        } else if (!favoriteFilePaths.contains(item.outputFilePath)) {
-                                            viewModel.favoritesStore.toggleFavoriteFile(item.outputFilePath)
-                                        }
-                                    },
-                                    modifier = Modifier.testTag("fav_${item.id}")
-                                ) {
-                                    Icon(
-                                        imageVector = if (isStarred) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                                        contentDescription = stringResource(R.string.action_favorite),
-                                        tint = if (isStarred) Color(0xFFF59E0B) else MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
+                            if (!isMultiSelectMode) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(
+                                        onClick = { viewModel.toggleFavorite(item.id, isStarred) },
+                                        modifier = Modifier.testTag("fav_${item.id}")
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isStarred) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                                            contentDescription = stringResource(R.string.action_favorite),
+                                            tint = if (isStarred) Color(0xFFF59E0B) else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
 
-                                IconButton(
-                                    onClick = { projectToOrganize = item },
-                                    modifier = Modifier.testTag("organize_item_${item.id}")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.DriveFileMove,
-                                        contentDescription = stringResource(R.string.library_organize_file),
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-
-                                IconButton(
-                                    onClick = { viewModel.openInViewer(item.outputFilePath) },
-                                    modifier = Modifier.testTag("open_viewer_${item.id}")
-                                ) {
-                                    Icon(imageVector = Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.action_view_pdf), tint = MaterialTheme.colorScheme.primary)
-                                }
-
-                                IconButton(
-                                    onClick = {
-                                        val file = File(item.outputFilePath)
-                                        if (file.exists()) {
-                                            try {
-                                                val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
-                                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                                    type = when (item.operationType) {
-                                                        PdfOperationType.EXTRACT, PdfOperationType.PDF_TO_IMAGES -> "image/*"
-                                                        PdfOperationType.PDF_TO_TEXT -> "text/plain"
-                                                        else -> "application/pdf"
-                                                    }
-                                                    putExtra(Intent.EXTRA_STREAM, uri)
-                                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                                }
-                                                context.startActivity(Intent.createChooser(shareIntent, context.getString(R.string.common_share_file, file.name)))
-                                            } catch (e: Exception) {
-                                                e.printStackTrace()
-                                            }
-                                        }
-                                    },
-                                    modifier = Modifier.testTag("share_${item.id}")
-                                ) {
-                                    Icon(imageVector = Icons.Default.Share, contentDescription = stringResource(R.string.action_share), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-
-                                IconButton(
-                                    onClick = { projectToDelete = item },
-                                    modifier = Modifier.testTag("delete_item_${item.id}")
-                                ) {
-                                    Icon(imageVector = Icons.Default.Delete, contentDescription = stringResource(R.string.action_delete), tint = MaterialTheme.colorScheme.error)
+                                    IconButton(
+                                        onClick = { projectContextMenu = item },
+                                        modifier = Modifier.testTag("more_item_${item.id}")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.MoreVert,
+                                            contentDescription = stringResource(R.string.action_more_options),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -888,7 +854,7 @@ fun LibraryScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.DriveFileMove, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(stringResource(R.string.library_organize_file))
                         }
@@ -944,24 +910,7 @@ fun LibraryScreen(
                         onClick = {
                             val p = project
                             projectContextMenu = null
-                            val file = File(p.outputFilePath)
-                            if (file.exists()) {
-                                try {
-                                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
-                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                        type = when (p.operationType) {
-                                            PdfOperationType.EXTRACT, PdfOperationType.PDF_TO_IMAGES -> "image/*"
-                                            PdfOperationType.PDF_TO_TEXT -> "text/plain"
-                                            else -> "application/pdf"
-                                        }
-                                        putExtra(Intent.EXTRA_STREAM, uri)
-                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    }
-                                    context.startActivity(Intent.createChooser(shareIntent, context.getString(R.string.common_share_file, file.name)))
-                                } catch (e: Exception) {
-                                    e.printStackTrace()
-                                }
-                            }
+                            viewModel.shareFile(context, File(p.outputFilePath))
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1072,6 +1021,7 @@ fun LibraryScreen(
                     showFolderEditorDialog = false
                     editingFolder = null
                 }
+                ok
             },
             onDelete = editingFolder?.let { target ->
                 {
@@ -1089,9 +1039,11 @@ fun LibraryScreen(
         CreateTagDialog(
             onDismiss = { showCreateTagDialog = false },
             onCreate = { name, colorHex ->
-                if (viewModel.createLibraryTag(name, colorHex)) {
+                val ok = viewModel.createLibraryTag(name, colorHex)
+                if (ok) {
                     showCreateTagDialog = false
                 }
+                ok
             }
         )
     }
@@ -1167,4 +1119,30 @@ fun LibraryScreen(
         )
     }
 }
+}
+
+@Composable
+private fun libraryOperationLabel(op: PdfOperationType): String = when (op) {
+    PdfOperationType.MERGE -> stringResource(R.string.tool_merge_title)
+    PdfOperationType.SPLIT -> stringResource(R.string.tool_split_title)
+    PdfOperationType.COMPRESS -> stringResource(R.string.tool_compress_title)
+    PdfOperationType.EXTRACT -> stringResource(R.string.tool_pdf_to_images_title)
+    PdfOperationType.ENCRYPT -> stringResource(R.string.tool_encrypt_title)
+    PdfOperationType.UNLOCK -> stringResource(R.string.tool_unlock_title)
+    PdfOperationType.WATERMARK -> stringResource(R.string.tool_watermark_title)
+    PdfOperationType.SIGN -> stringResource(R.string.tool_sign_title)
+    PdfOperationType.FILL_FORM -> stringResource(R.string.tool_fill_form_title)
+    PdfOperationType.REDACT -> stringResource(R.string.tool_redact_title)
+    PdfOperationType.CROP -> stringResource(R.string.tool_crop_title)
+    PdfOperationType.ORGANIZE_PAGES -> stringResource(R.string.tool_organize_pages_title)
+    PdfOperationType.MARKUP -> stringResource(R.string.tool_markup_title)
+    PdfOperationType.METADATA -> stringResource(R.string.tool_metadata_title)
+    PdfOperationType.ROTATE -> stringResource(R.string.tool_rotate_title)
+    PdfOperationType.IMAGE_TO_PDF -> stringResource(R.string.tool_image_to_pdf_title)
+    PdfOperationType.PAGE_NUMBER -> stringResource(R.string.tool_page_number_title)
+    PdfOperationType.TEXT_TO_PDF -> stringResource(R.string.tool_text_to_pdf_title)
+    PdfOperationType.PDF_TO_TEXT -> stringResource(R.string.tool_pdf_to_text_title)
+    PdfOperationType.PDF_TO_IMAGES -> stringResource(R.string.tool_pdf_to_images_title)
+    PdfOperationType.HTML_TO_PDF -> stringResource(R.string.tool_html_to_pdf_title)
+    PdfOperationType.DOCUMENT_INFO -> stringResource(R.string.tool_doc_info_title)
 }

@@ -939,5 +939,237 @@ class ExampleRobolectricTest {
     store.setAutoScrollSpeedIndex(1)
     assertEquals(1, store.getAutoScrollSpeedIndex())
   }
+
+  @Test
+  fun `encryptPdf uses 128-bit AES with owner restrictions and failed decrypt preserves existing output file`() = runBlocking {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    PDFBoxResourceLoader.init(context)
+
+    val tempDir = File(context.cacheDir, "aes_security_test").apply { mkdirs() }
+    val sourcePdf = File(tempDir, "secret_doc.pdf")
+    PDDocument().use { doc ->
+      doc.addPage(PDPage())
+      doc.save(sourcePdf)
+    }
+
+    val encrypted = PdfEngine.encryptPdf(
+      context = context,
+      sourceUri = Uri.fromFile(sourcePdf),
+      userPassword = "user123",
+      ownerPassword = "owner456",
+      outputFileName = "Encrypted_AES_Test.pdf"
+    )
+    assertTrue(encrypted.exists())
+
+    // Verify AES-128 encryption (PDF encryption version >= 4) & restricted user permissions
+    PDDocument.load(encrypted, "user123").use { doc ->
+      assertTrue("Expected encrypted document", doc.isEncrypted)
+      assertTrue("Expected AES-128 (version >= 4), got ${doc.encryption.version}", doc.encryption.version >= 4)
+      assertFalse("User password should not have modify permission when owner password differs", doc.currentAccessPermission.canModify())
+    }
+
+    // Create a pre-existing file at the target decrypt output path
+    val exportDir = File(context.filesDir, "exports").apply { mkdirs() }
+    val preExistingOutput = File(exportDir, "DoNotDestroy_Target.pdf")
+    preExistingOutput.writeText("ORIGINAL_SAFE_CONTENT")
+
+    // Attempting to decrypt with the wrong password must throw AND NOT delete/overwrite preExistingOutput
+    var threw = false
+    try {
+      PdfEngine.decryptPdf(
+        context = context,
+        sourceUri = Uri.fromFile(encrypted),
+        password = "wrong_password",
+        outputFileName = "DoNotDestroy_Target.pdf"
+      )
+    } catch (_: Exception) {
+      threw = true
+    }
+    assertTrue("Wrong password must throw", threw)
+    assertTrue("Pre-existing file must survive failed decrypt", preExistingOutput.exists())
+    assertEquals("ORIGINAL_SAFE_CONTENT", preExistingOutput.readText())
+  }
+
+  @Test
+  fun `atomic in-place metadata overwrite succeeds without corrupting pdf`() = runBlocking {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    PDFBoxResourceLoader.init(context)
+
+    val exportDir = File(context.filesDir, "exports").apply { mkdirs() }
+    val inPlacePdf = File(exportDir, "InPlace_Atomic_Test.pdf")
+    PDDocument().use { doc ->
+      doc.addPage(PDPage())
+      doc.documentInformation.title = "Old Title"
+      doc.save(inPlacePdf)
+    }
+
+    val existingMeta = PdfEngine.extractMetadata(inPlacePdf)
+    val updated = PdfEngine.updatePdfMetadata(
+      context = context,
+      sourceUri = Uri.fromFile(inPlacePdf),
+      metadata = existingMeta.copy(title = "Updated Atomic Title", author = "PDFCraft QA"),
+      outputFileName = "InPlace_Atomic_Test.pdf"
+    )
+
+    assertEquals(inPlacePdf.canonicalPath, updated.canonicalPath)
+    assertTrue("In-place overwritten PDF must exist and be non-empty", updated.exists() && updated.length() > 100)
+    PDDocument.load(updated).use { doc ->
+      assertEquals(1, doc.numberOfPages)
+      assertEquals("Updated Atomic Title", doc.documentInformation.title)
+      assertEquals("PDFCraft QA", doc.documentInformation.author)
+    }
+  }
+
+  @Test
+  fun `applyRedactions strips interactive AcroForm fields while preserving unredacted pages`() = runBlocking {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    PDFBoxResourceLoader.init(context)
+
+    val tempDir = File(context.cacheDir, "redact_acroform_test").apply { mkdirs() }
+    val sourcePdf = File(tempDir, "with_acroform.pdf")
+
+    PDDocument().use { doc ->
+      val p0 = PDPage()
+      val p1 = PDPage()
+      doc.addPage(p0)
+      doc.addPage(p1)
+
+      com.tom_roush.pdfbox.pdmodel.PDPageContentStream(doc, p0).use { cs ->
+        cs.beginText()
+        cs.setFont(com.tom_roush.pdfbox.pdmodel.font.PDType1Font.HELVETICA, 14f)
+        cs.newLineAtOffset(50f, 700f)
+        cs.showText("CONFIDENTIAL_PAGE_ONE")
+        cs.endText()
+      }
+      com.tom_roush.pdfbox.pdmodel.PDPageContentStream(doc, p1).use { cs ->
+        cs.beginText()
+        cs.setFont(com.tom_roush.pdfbox.pdmodel.font.PDType1Font.HELVETICA, 14f)
+        cs.newLineAtOffset(50f, 700f)
+        cs.showText("KEEP_PAGE_TWO_TEXT")
+        cs.endText()
+      }
+
+      val acroForm = com.tom_roush.pdfbox.pdmodel.interactive.form.PDAcroForm(doc)
+      val field = com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField(acroForm).apply {
+        partialName = "ssn_field"
+      }
+      acroForm.fields = listOf(field)
+      doc.documentCatalog.acroForm = acroForm
+      doc.save(sourcePdf)
+    }
+
+    val redacted = PdfEngine.applyRedactions(
+      context = context,
+      sourceUri = Uri.fromFile(sourcePdf),
+      boxes = listOf(
+        com.example.data.pdf.PdfRedactionBox(
+          pageIndex = 0,
+          left = 0.05f,
+          top = 0.05f,
+          right = 0.65f,
+          bottom = 0.25f
+        )
+      ),
+      outputFileName = "Redacted_Clean.pdf"
+    )
+
+    PDDocument.load(redacted).use { doc ->
+      assertEquals(2, doc.numberOfPages)
+      assertNull("AcroForm must be stripped from redacted output", doc.documentCatalog.acroForm)
+      val stripper = PDFTextStripper()
+      stripper.startPage = 1
+      stripper.endPage = 1
+      assertFalse("Page 1 text must be flattened", stripper.getText(doc).contains("CONFIDENTIAL_PAGE_ONE"))
+      stripper.startPage = 2
+      stripper.endPage = 2
+      assertTrue("Page 2 text must remain intact", stripper.getText(doc).contains("KEEP_PAGE_TWO_TEXT"))
+    }
+  }
+
+  @Test
+  fun `extractDocumentOutline terminates cleanly on cyclic outline references`() = runBlocking {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    PDFBoxResourceLoader.init(context)
+
+    val tempDir = File(context.cacheDir, "cyclic_outline_test").apply { mkdirs() }
+    val cyclicPdf = File(tempDir, "cyclic_outline.pdf")
+
+    PDDocument().use { doc ->
+      val p0 = PDPage()
+      doc.addPage(p0)
+      val outline = PDDocumentOutline()
+      val item1 = PDOutlineItem().apply {
+        title = "Chapter 1"
+        destination = PDPageFitWidthDestination().apply { page = p0 }
+      }
+      outline.addLast(item1)
+      // Introduce self-cycle on Next sibling
+      item1.cosObject.setItem(com.tom_roush.pdfbox.cos.COSName.NEXT, item1.cosObject)
+      doc.documentCatalog.documentOutline = outline
+      doc.save(cyclicPdf)
+    }
+
+    val entries = PdfEngine.extractDocumentOutline(cyclicPdf)
+    assertEquals(1, entries.size)
+    assertEquals("Chapter 1", entries.first().title)
+  }
+
+  @Test
+  fun `toWinAnsiSafeText preserves WinAnsi characters and transliterates extended Latin safely`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    PDFBoxResourceLoader.init(context)
+
+    val font = com.tom_roush.pdfbox.pdmodel.font.PDType1Font.HELVETICA
+    val result = PdfEngine.toWinAnsiSafeText("Café €100 — Łukasz Đorđe\r\nLine\t2", font)
+    assertTrue("Should keep accented é: $result", result.contains("Café"))
+    assertTrue("Should keep Euro sign: $result", result.contains("€100"))
+    assertTrue("Should transliterate Ł: $result", result.contains("Lukasz"))
+    assertTrue("Should transliterate Đ/đ: $result", result.contains("Dorde"))
+    assertFalse("Should not contain raw carriage returns", result.contains("\r"))
+    // Must encode cleanly with Type1 Helvetica without throwing IllegalArgumentException
+    val encoded = font.encode(result)
+    assertTrue(encoded.isNotEmpty())
+  }
+
+  @Test
+  fun `favorites and reader progress stores sync cleanly on rename and delete`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val favStore = com.example.ui.util.FavoritesStore.getInstance(context)
+    val progressStore = ReaderProgressStore.getInstance(context)
+
+    val oldPath = "/tmp/sync_test/report_v1.pdf"
+    val newPath = "/tmp/sync_test/report_final.pdf"
+
+    favStore.removeFavoriteFile(oldPath)
+    favStore.removeFavoriteFile(newPath)
+    progressStore.onFileDeleted(oldPath)
+    progressStore.onFileDeleted(newPath)
+
+    favStore.toggleFavoriteFile(oldPath)
+    progressStore.saveLastPageIndex(oldPath, 4)
+    progressStore.toggleBookmark(oldPath, 2)
+
+    assertTrue(favStore.isFavoriteFile(oldPath))
+    assertEquals(4, progressStore.getLastPageIndex(oldPath))
+    assertTrue(progressStore.getBookmarks(oldPath).contains(2))
+
+    // Rename sync
+    favStore.onFileRenamed(oldPath, newPath)
+    progressStore.onFileRenamed(oldPath, newPath)
+
+    assertFalse(favStore.isFavoriteFile(oldPath))
+    assertTrue(favStore.isFavoriteFile(newPath))
+    assertEquals(0, progressStore.getLastPageIndex(oldPath))
+    assertEquals(4, progressStore.getLastPageIndex(newPath))
+    assertTrue(progressStore.getBookmarks(newPath).contains(2))
+
+    // Delete sync
+    favStore.removeFavoriteFile(newPath)
+    progressStore.onFileDeleted(newPath)
+
+    assertFalse(favStore.isFavoriteFile(newPath))
+    assertEquals(0, progressStore.getLastPageIndex(newPath))
+    assertTrue(progressStore.getBookmarks(newPath).isEmpty())
+  }
 }
 

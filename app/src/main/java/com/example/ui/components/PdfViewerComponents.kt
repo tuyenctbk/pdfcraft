@@ -582,6 +582,14 @@ internal suspend fun extractSinglePageText(file: File, pageNumber1Based: Int): S
 }
 
 internal fun sharePdfFile(context: Context, file: File) {
+    if (!file.exists()) {
+        android.widget.Toast.makeText(
+            context,
+            context.getString(R.string.picker_error_reading_file),
+            android.widget.Toast.LENGTH_SHORT
+        ).show()
+        return
+    }
     try {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -600,6 +608,14 @@ internal fun sharePdfFile(context: Context, file: File) {
 }
 
 internal fun printPdfFile(context: Context, file: File) {
+    if (!file.exists()) {
+        android.widget.Toast.makeText(
+            context,
+            context.getString(R.string.picker_error_reading_file),
+            android.widget.Toast.LENGTH_SHORT
+        ).show()
+        return
+    }
     try {
         val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return
         val jobName = "PDFCraft_${file.nameWithoutExtension}"

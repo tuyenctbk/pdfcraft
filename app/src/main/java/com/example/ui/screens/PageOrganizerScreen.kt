@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.NoteAdd
 import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.*
@@ -247,7 +248,7 @@ fun PageOrganizerScreen(
                                     .height(48.dp)
                                     .testTag("organizer_start_blank_cta")
                             ) {
-                                Icon(Icons.Default.NoteAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(Icons.AutoMirrored.Filled.NoteAdd, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = stringResource(R.string.organizer_start_blank_btn),
@@ -271,7 +272,7 @@ fun PageOrganizerScreen(
                                 showInsertBlankDialog = true
                             },
                             label = { Text(stringResource(R.string.organizer_insert_blank), fontSize = 12.sp, fontWeight = FontWeight.SemiBold) },
-                            leadingIcon = { Icon(Icons.Default.NoteAdd, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary) },
+                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.NoteAdd, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary) },
                             modifier = Modifier.testTag("organizer_insert_blank_chip")
                         )
                     }
@@ -415,6 +416,7 @@ fun PageOrganizerScreen(
                             totalCount = pages.size,
                             isSelected = isSelected,
                             thumbnail = thumb,
+                            isLoadingThumbnails = isLoadingThumbnails,
                             onToggleSelect = { controller.toggleSelection(item.id) },
                             onMoveLeft = { controller.movePage(index, index - 1) },
                             onMoveRight = { controller.movePage(index, index + 1) },
@@ -435,9 +437,7 @@ fun PageOrganizerScreen(
                     color = MaterialTheme.colorScheme.surface,
                     tonalElevation = 4.dp,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier
@@ -481,7 +481,7 @@ fun PageOrganizerScreen(
     if (showInsertBlankDialog) {
         AlertDialog(
             onDismissRequest = { showInsertBlankDialog = false },
-            icon = { Icon(Icons.Default.NoteAdd, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+            icon = { Icon(Icons.AutoMirrored.Filled.NoteAdd, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
             title = { Text(stringResource(R.string.organizer_insert_dialog_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -535,6 +535,7 @@ private fun OrganizerPageCard(
     totalCount: Int,
     isSelected: Boolean,
     thumbnail: android.graphics.Bitmap?,
+    isLoadingThumbnails: Boolean,
     onToggleSelect: () -> Unit,
     onMoveLeft: () -> Unit,
     onMoveRight: () -> Unit,
@@ -596,12 +597,28 @@ private fun OrganizerPageCard(
                             .rotate(animatedRotation)
                             .clip(RoundedCornerShape(6.dp))
                     )
-                } else {
+                } else if (isLoadingThumbnails) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "P${item.sourcePageIndex + 1}",
+                            text = stringResource(R.string.viewer_outline_page_short, item.sourcePageIndex + 1),
+                            fontFamily = JetBrainsMonoFamily,
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            imageVector = Icons.Default.Description,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                            modifier = Modifier.size(28.dp)
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = stringResource(R.string.viewer_outline_page_short, item.sourcePageIndex + 1),
                             fontFamily = JetBrainsMonoFamily,
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -658,7 +675,7 @@ private fun OrganizerPageCard(
                             BlankPageStyle.GRID -> stringResource(R.string.organizer_style_grid)
                         }
                     } else {
-                        "P${item.sourcePageIndex + 1}"
+                        stringResource(R.string.viewer_outline_page_short, item.sourcePageIndex + 1)
                     }
                     Surface(
                         shape = RoundedCornerShape(6.dp),
@@ -756,7 +773,7 @@ private fun OrganizerPageCard(
                     modifier = Modifier.testTag("organizer_insert_after_$displayNumber")
                 ) {
                     Icon(
-                        imageVector = Icons.Default.NoteAdd,
+                        imageVector = Icons.AutoMirrored.Filled.NoteAdd,
                         contentDescription = stringResource(R.string.organizer_insert_blank),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)

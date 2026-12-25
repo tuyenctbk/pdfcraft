@@ -57,6 +57,8 @@ class PageOrganizerController(
     val canUndo: StateFlow<Boolean> = _canUndo.asStateFlow()
 
     private var thumbnailJob: Job? = null
+    private var loadJob: Job? = null
+    private var executeJob: Job? = null
 
     private fun str(resId: Int, vararg args: Any): String = application.getString(resId, *args)
 
@@ -85,7 +87,9 @@ class PageOrganizerController(
     }
 
     fun loadPdf(uri: Uri) {
-        scope.launch {
+        loadJob?.cancel()
+        thumbnailJob?.cancel()
+        loadJob = scope.launch {
             setProcessing(true, str(R.string.vm_reading_pdf))
             try {
                 val file = PdfEngine.convertAnyFileToPdf(application, uri)
@@ -96,6 +100,7 @@ class PageOrganizerController(
                 }
                 undoStack.clear()
                 _canUndo.value = false
+                _thumbnails.value = emptyMap()
                 _sourceFile.value = file
                 _selectedIds.value = emptySet()
                 val label = file.nameWithoutExtension.ifBlank { "Document" }
@@ -113,6 +118,8 @@ class PageOrganizerController(
                 }
                 _pages.value = initialPages
                 loadThumbnailsForFile(file, pageCount)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 showMessage(str(R.string.vm_error_load_pdf, e.localizedMessage ?: ""))
             } finally {
@@ -151,6 +158,8 @@ class PageOrganizerController(
                 _pages.value = _pages.value + appended
                 showMessage(str(R.string.organizer_appended_pages_msg, pageCount, file.name))
                 loadThumbnailsForFile(file, pageCount)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 showMessage(str(R.string.vm_error_load_pdf, e.localizedMessage ?: ""))
             } finally {
@@ -166,15 +175,17 @@ class PageOrganizerController(
             _isLoadingThumbnails.value = true
             try {
                 val maxToRender = pageCount.coerceAtMost(80)
-                withContext(Dispatchers.IO) {
-                    for (idx in 0 until maxToRender) {
-                        val key = thumbnailKey(file, idx)
-                        if (_thumbnails.value.containsKey(key)) continue
-                        val bmp = PdfEngine.renderPageThumbnail(application, file, idx, targetWidthDp = 180)
-                        if (bmp != null) {
-                            _thumbnails.value = _thumbnails.value + (key to bmp)
-                        }
+                val rendered = PdfEngine.renderPageThumbnailsBatch(
+                    context = application,
+                    file = file,
+                    maxPages = maxToRender,
+                    targetWidthDp = 180
+                )
+                if (rendered.isNotEmpty()) {
+                    val mapped = rendered.entries.associate { (idx, bmp) ->
+                        thumbnailKey(file, idx) to bmp
                     }
+                    _thumbnails.value = _thumbnails.value + mapped
                 }
             } finally {
                 _isLoadingThumbnails.value = false
@@ -305,22 +316,33 @@ class PageOrganizerController(
     }
 
     fun clearWorkspace() {
+        loadJob?.cancel()
         thumbnailJob?.cancel()
+        _isLoadingThumbnails.value = false
         undoStack.clear()
         _canUndo.value = false
         _sourceFile.value = null
         _pages.value = emptyList()
         _selectedIds.value = emptySet()
+        _thumbnails.value = emptyMap()
+    }
+
+    fun onCleared() {
+        loadJob?.cancel()
+        thumbnailJob?.cancel()
+        executeJob?.cancel()
+        _thumbnails.value = emptyMap()
     }
 
     fun executeOrganize() {
+        if (executeJob?.isActive == true) return
         val currentPages = _pages.value
         if (currentPages.isEmpty()) {
             showMessage(str(R.string.vm_select_pdf_first))
             return
         }
 
-        scope.launch {
+        executeJob = scope.launch {
             setProcessing(true, str(R.string.vm_organizing_pages, currentPages.size))
             try {
                 val originalBytes = currentPages
@@ -344,6 +366,8 @@ class PageOrganizerController(
                     "pdf_organize_pages_success",
                     mapOf("pages" to currentPages.size, "blanks" to currentPages.count { it.isBlankPage })
                 )
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 showMessage(str(R.string.vm_error_operation_failed, e.localizedMessage ?: ""))
             } finally {
