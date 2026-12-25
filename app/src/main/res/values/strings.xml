@@ -840,7 +840,7 @@
     <string name="support_confirm_title">Confirm 1-Tap Support</string>
     <string name="support_badge_one_time">One-Time</string>
     <string name="support_send_amount">Send %1$s</string>
-    <string name="support_iap_footer">Processed securely by Google Play. Instant offline unlock.</string>
+    <string name="support_iap_footer">Processed securely by Google Play. 100% optional one-time tip.</string>
     <string name="support_qr_cd">QR Code to Donate via PayPal</string>
     <string name="support_share_link">Share Link</string>
     <string name="support_share_message">Support PDFCraft indie development: %1$s</string>
@@ -853,10 +853,12 @@
     <string name="billing_tip_supporter_title">Super Supporter</string>
     <string name="billing_tip_supporter_desc" formatted="false">Keep PDFCraft 100% offline &amp; private</string>
     <string name="billing_tip_hero_title">Hero Supporter</string>
-    <string name="billing_tip_hero_desc">Lifetime gratitude &amp; permanent badge</string>
+    <string name="billing_tip_hero_desc">Generous one-time support for independent development</string>
     <string name="billing_error_init">Failed to initialize Google Play Billing</string>
     <string name="billing_error_unavailable">Google Play Billing unavailable: %1$s</string>
     <string name="billing_error_purchase_failed">Purchase failed: %1$s</string>
+    <string name="billing_status_connecting">Connecting to Google Play…</string>
+    <string name="billing_status_pending">Purchase is pending confirmation in Google Play.</string>
     <string name="rate_star_cd">Star %1$d</string>
     <string name="preview_rotated_count">%1$d rotated</string>
     <string name="preview_deleted_count">%1$d deleted</string>

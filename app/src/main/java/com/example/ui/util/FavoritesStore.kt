@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 class FavoritesStore private constructor(context: Context) {
 
+    private val lock = Any()
     private val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -52,7 +53,7 @@ class FavoritesStore private constructor(context: Context) {
     /**
      * Toggles favorite state for a file path. Returns true if now starred, false if unstarred.
      */
-    fun toggleFavoriteFile(path: String): Boolean {
+    fun toggleFavoriteFile(path: String): Boolean = synchronized(lock) {
         if (path.isBlank()) return false
         val current = _favoriteFilePaths.value.toMutableSet()
         val nowFavorite = if (current.contains(path)) {
@@ -62,12 +63,22 @@ class FavoritesStore private constructor(context: Context) {
             current.add(path)
             true
         }
-        prefs.edit().putStringSet(KEY_FAVORITE_FILES, current.toSet()).apply()
-        _favoriteFilePaths.value = current.toSet()
-        return nowFavorite
+        val snapshot = current.toSet()
+        prefs.edit().putStringSet(KEY_FAVORITE_FILES, snapshot).apply()
+        _favoriteFilePaths.value = snapshot
+        nowFavorite
     }
 
-    fun removeFavoriteFile(path: String) {
+    fun setFavoriteFile(path: String, isFavorite: Boolean) = synchronized(lock) {
+        if (path.isBlank()) return
+        val current = _favoriteFilePaths.value
+        val updated = if (isFavorite) current + path else current - path
+        if (updated == current) return
+        prefs.edit().putStringSet(KEY_FAVORITE_FILES, updated).apply()
+        _favoriteFilePaths.value = updated
+    }
+
+    fun removeFavoriteFile(path: String) = synchronized(lock) {
         val current = _favoriteFilePaths.value
         if (!current.contains(path)) return
         val updated = current - path
@@ -75,11 +86,26 @@ class FavoritesStore private constructor(context: Context) {
         _favoriteFilePaths.value = updated
     }
 
+    fun onFileRenamed(oldPath: String, newPath: String) = synchronized(lock) {
+        if (oldPath.isBlank() || newPath.isBlank() || oldPath == newPath) return
+        val current = _favoriteFilePaths.value
+        if (!current.contains(oldPath)) return
+        val updated = (current - oldPath) + newPath
+        prefs.edit().putStringSet(KEY_FAVORITE_FILES, updated).apply()
+        _favoriteFilePaths.value = updated
+    }
+
+    fun clearFavoriteFiles() = synchronized(lock) {
+        if (_favoriteFilePaths.value.isEmpty()) return
+        prefs.edit().putStringSet(KEY_FAVORITE_FILES, emptySet()).apply()
+        _favoriteFilePaths.value = emptySet()
+    }
+
     /**
      * Toggles a tool in the Hub Quick Actions bar. Enforces MIN_PINNED_TOOLS..MAX_PINNED_TOOLS bounds.
      * Returns true if the list changed, false if blocked by min/max limits.
      */
-    fun togglePinnedTool(tool: PdfOperationType): Boolean {
+    fun togglePinnedTool(tool: PdfOperationType): Boolean = synchronized(lock) {
         val current = _pinnedTools.value.toMutableList()
         if (current.contains(tool)) {
             if (current.size <= MIN_PINNED_TOOLS) return false
@@ -89,10 +115,10 @@ class FavoritesStore private constructor(context: Context) {
             current.add(tool)
         }
         savePinnedTools(current)
-        return true
+        true
     }
 
-    fun resetPinnedTools() {
+    fun resetPinnedTools() = synchronized(lock) {
         savePinnedTools(DEFAULT_PINNED_TOOLS)
     }
 

@@ -28,6 +28,7 @@ data class LibraryTag(
  */
 class LibraryOrganizationStore private constructor(context: Context) {
 
+    private val lock = Any()
     private val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -47,38 +48,38 @@ class LibraryOrganizationStore private constructor(context: Context) {
 
     // --- FOLDERS ---
 
-    fun createFolder(name: String, colorHex: Long = FOLDER_COLOR_PALETTE.first()): LibraryFolder? {
-        val cleanName = name.trim()
+    fun createFolder(name: String, colorHex: Long = FOLDER_COLOR_PALETTE.first()): LibraryFolder? = synchronized(lock) {
+        val cleanName = name.trim().take(32).trim()
         if (cleanName.isEmpty()) return null
         val duplicate = _folders.value.any { it.name.equals(cleanName, ignoreCase = true) }
         if (duplicate) return null
         val folder = LibraryFolder(
             id = UUID.randomUUID().toString(),
-            name = cleanName.take(32),
+            name = cleanName,
             colorHex = colorHex,
             createdAt = System.currentTimeMillis()
         )
         val updated = _folders.value + folder
         saveFolders(updated)
-        return folder
+        folder
     }
 
-    fun renameFolder(folderId: String, newName: String, newColorHex: Long? = null): Boolean {
-        val cleanName = newName.trim()
+    fun renameFolder(folderId: String, newName: String, newColorHex: Long? = null): Boolean = synchronized(lock) {
+        val cleanName = newName.trim().take(32).trim()
         if (cleanName.isEmpty()) return false
         val current = _folders.value
         if (current.none { it.id == folderId }) return false
         if (current.any { it.id != folderId && it.name.equals(cleanName, ignoreCase = true) }) return false
         val updated = current.map { folder ->
             if (folder.id == folderId) {
-                folder.copy(name = cleanName.take(32), colorHex = newColorHex ?: folder.colorHex)
+                folder.copy(name = cleanName, colorHex = newColorHex ?: folder.colorHex)
             } else folder
         }
         saveFolders(updated)
-        return true
+        true
     }
 
-    fun deleteFolder(folderId: String) {
+    fun deleteFolder(folderId: String) = synchronized(lock) {
         val updatedFolders = _folders.value.filterNot { it.id == folderId }
         saveFolders(updatedFolders)
 
@@ -88,7 +89,7 @@ class LibraryOrganizationStore private constructor(context: Context) {
         }
     }
 
-    fun assignFileToFolder(filePath: String, folderId: String?) {
+    fun assignFileToFolder(filePath: String, folderId: String?) = synchronized(lock) {
         if (filePath.isBlank()) return
         val current = _fileFolderMap.value.toMutableMap()
         if (folderId.isNullOrBlank()) {
@@ -100,7 +101,7 @@ class LibraryOrganizationStore private constructor(context: Context) {
         saveFileFolderMap(current)
     }
 
-    fun assignFilesToFolder(filePaths: Collection<String>, folderId: String?) {
+    fun assignFilesToFolder(filePaths: Collection<String>, folderId: String?) = synchronized(lock) {
         if (filePaths.isEmpty()) return
         if (!folderId.isNullOrBlank() && _folders.value.none { it.id == folderId }) return
         val current = _fileFolderMap.value.toMutableMap()
@@ -114,22 +115,22 @@ class LibraryOrganizationStore private constructor(context: Context) {
 
     // --- COLOR TAGS ---
 
-    fun createTag(name: String, colorHex: Long = TAG_COLOR_PALETTE.first()): LibraryTag? {
-        val cleanName = name.trim()
+    fun createTag(name: String, colorHex: Long = TAG_COLOR_PALETTE.first()): LibraryTag? = synchronized(lock) {
+        val cleanName = name.trim().take(24).trim()
         if (cleanName.isEmpty()) return null
         val duplicate = _tags.value.any { it.name.equals(cleanName, ignoreCase = true) }
         if (duplicate) return null
         val tag = LibraryTag(
             id = UUID.randomUUID().toString(),
-            name = cleanName.take(24),
+            name = cleanName,
             colorHex = colorHex
         )
         val updated = _tags.value + tag
         saveTags(updated)
-        return tag
+        tag
     }
 
-    fun deleteTag(tagId: String) {
+    fun deleteTag(tagId: String) = synchronized(lock) {
         val updatedTags = _tags.value.filterNot { it.id == tagId }
         saveTags(updatedTags)
 
@@ -139,7 +140,7 @@ class LibraryOrganizationStore private constructor(context: Context) {
         saveFileTagsMap(updatedMap)
     }
 
-    fun toggleTagForFile(filePath: String, tagId: String): Boolean {
+    fun toggleTagForFile(filePath: String, tagId: String): Boolean = synchronized(lock) {
         if (filePath.isBlank() || _tags.value.none { it.id == tagId }) return false
         val current = _fileTagsMap.value.toMutableMap()
         val existing = current[filePath].orEmpty().toMutableSet()
@@ -152,10 +153,10 @@ class LibraryOrganizationStore private constructor(context: Context) {
         }
         if (existing.isEmpty()) current.remove(filePath) else current[filePath] = existing.toSet()
         saveFileTagsMap(current)
-        return added
+        added
     }
 
-    fun addTagToFiles(filePaths: Collection<String>, tagId: String) {
+    fun addTagToFiles(filePaths: Collection<String>, tagId: String) = synchronized(lock) {
         if (filePaths.isEmpty() || _tags.value.none { it.id == tagId }) return
         val current = _fileTagsMap.value.toMutableMap()
         filePaths.forEach { path ->
@@ -168,7 +169,7 @@ class LibraryOrganizationStore private constructor(context: Context) {
 
     // --- FILE LIFECYCLE SYNC ---
 
-    fun onFileRenamed(oldPath: String, newPath: String) {
+    fun onFileRenamed(oldPath: String, newPath: String) = synchronized(lock) {
         if (oldPath.isBlank() || newPath.isBlank() || oldPath == newPath) return
         val fMap = _fileFolderMap.value
         if (fMap.containsKey(oldPath)) {
@@ -186,7 +187,7 @@ class LibraryOrganizationStore private constructor(context: Context) {
         }
     }
 
-    fun onFileDeleted(filePath: String) {
+    fun onFileDeleted(filePath: String) = synchronized(lock) {
         if (filePath.isBlank()) return
         if (_fileFolderMap.value.containsKey(filePath)) {
             saveFileFolderMap(_fileFolderMap.value - filePath)
@@ -194,6 +195,11 @@ class LibraryOrganizationStore private constructor(context: Context) {
         if (_fileTagsMap.value.containsKey(filePath)) {
             saveFileTagsMap(_fileTagsMap.value - filePath)
         }
+    }
+
+    fun clearAllFileAssignments() = synchronized(lock) {
+        if (_fileFolderMap.value.isNotEmpty()) saveFileFolderMap(emptyMap())
+        if (_fileTagsMap.value.isNotEmpty()) saveFileTagsMap(emptyMap())
     }
 
     fun clearAllForTest() {
@@ -212,7 +218,7 @@ class LibraryOrganizationStore private constructor(context: Context) {
             val arr = JSONArray(raw)
             buildList {
                 for (i in 0 until arr.length()) {
-                    val obj = arr.getJSONObject(i)
+                    val obj = arr.optJSONObject(i) ?: continue
                     val id = obj.optString("id")
                     val name = obj.optString("name")
                     if (id.isNotBlank() && name.isNotBlank()) {
@@ -255,7 +261,7 @@ class LibraryOrganizationStore private constructor(context: Context) {
             val arr = JSONArray(raw)
             buildList {
                 for (i in 0 until arr.length()) {
-                    val obj = arr.getJSONObject(i)
+                    val obj = arr.optJSONObject(i) ?: continue
                     val id = obj.optString("id")
                     val name = obj.optString("name")
                     if (id.isNotBlank() && name.isNotBlank()) {

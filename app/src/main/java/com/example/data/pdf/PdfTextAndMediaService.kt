@@ -58,17 +58,19 @@ object PdfTextAndMediaService {
      * Reads text content from a given Uri (e.g. .txt, .md, .csv, .json, .log file).
      */
     suspend fun readTextFromUri(context: Context, uri: Uri): String = withContext(Dispatchers.IO) {
-        val stringBuilder = StringBuilder()
+        val maxBytes = 10 * 1024 * 1024 // 10 MB safety cap to prevent OOM
+        val out = java.io.ByteArrayOutputStream()
         context.contentResolver.openInputStream(uri)?.use { inputStream ->
-            BufferedReader(InputStreamReader(inputStream)).use { reader ->
-                var line: String? = reader.readLine()
-                while (line != null) {
-                    stringBuilder.append(line).append("\n")
-                    line = reader.readLine()
-                }
+            val buffer = ByteArray(8192)
+            var total = 0
+            while (total < maxBytes) {
+                val read = inputStream.read(buffer, 0, minOf(buffer.size, maxBytes - total))
+                if (read <= 0) break
+                out.write(buffer, 0, read)
+                total += read
             }
         }
-        stringBuilder.toString()
+        out.toByteArray().toString(Charsets.UTF_8)
     }
 
     /**
@@ -199,7 +201,7 @@ object PdfTextAndMediaService {
                 val (startLine, endLine) = pageRanges[pageIndex]
                 val startTop = layout.getLineTop(startLine)
                 val endBottom = layout.getLineBottom(endLine)
-                val blockHeight = endBottom - startTop
+                val blockHeight = (endBottom - startTop).coerceAtMost(availableContentHeight)
 
                 canvas.save()
                 canvas.clipRect(margin, topY, margin + contentWidth, topY + blockHeight.toFloat())
@@ -209,16 +211,19 @@ object PdfTextAndMediaService {
 
                 // Footer
                 if (options.includePageNumbers) {
-                    val footerY = pageHeight - margin + 10f
-                    canvas.drawLine(margin, pageHeight - margin - 6f, pageWidth - margin, pageHeight - margin - 6f, lineDividerPaint)
+                    val dividerY = pageHeight - margin - 18f
+                    val footerY = pageHeight - margin - 6f
+                    canvas.drawLine(margin, dividerY, pageWidth - margin, dividerY, lineDividerPaint)
                     canvas.drawText("Page ${pageIndex + 1} of $totalPages", pageWidth / 2f, footerY, footerPaint)
                 }
 
                 pdfDocument.finishPage(page)
             }
 
-            FileOutputStream(outputFile).use { out ->
-                pdfDocument.writeTo(out)
+            PdfEngine.writeAtomically(outputFile) { tempOutput ->
+                FileOutputStream(tempOutput).use { out ->
+                    pdfDocument.writeTo(out)
+                }
             }
         } finally {
             pdfDocument.close()
@@ -263,32 +268,38 @@ object PdfTextAndMediaService {
         ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
             PdfRenderer(pfd).use { renderer ->
                 val pageCount = renderer.pageCount
-                val baseName = pdfFile.nameWithoutExtension
+                val safeBaseName = PdfEngine.sanitizeOutputFileName(pdfFile.nameWithoutExtension, "Page", "")
 
                 for (pageIndex in 0 until pageCount) {
                     val page = renderer.openPage(pageIndex)
-                    val maxDimension = 3000
-                    var width = (page.width * dpiMultiplier).toInt().coerceAtLeast(100)
-                    var height = (page.height * dpiMultiplier).toInt().coerceAtLeast(100)
-                    if (width > maxDimension || height > maxDimension) {
-                        val scale = maxDimension.toFloat() / maxOf(width, height)
-                        width = (width * scale).toInt().coerceAtLeast(100)
-                        height = (height * scale).toInt().coerceAtLeast(100)
-                    }
-
-                    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                    val bitmap: Bitmap
                     try {
-                        val canvas = Canvas(bitmap)
-                        canvas.drawColor(Color.WHITE)
-                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        val maxDimension = 3000
+                        var width = (page.width.coerceAtLeast(1) * dpiMultiplier).toInt().coerceAtLeast(100)
+                        var height = (page.height.coerceAtLeast(1) * dpiMultiplier).toInt().coerceAtLeast(100)
+                        if (width > maxDimension || height > maxDimension) {
+                            val scale = maxDimension.toFloat() / maxOf(width, height)
+                            width = (width * scale).toInt().coerceAtLeast(100)
+                            height = (height * scale).toInt().coerceAtLeast(100)
+                        }
+
+                        bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                        try {
+                            val canvas = Canvas(bitmap)
+                            canvas.drawColor(Color.WHITE)
+                            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        } catch (t: Throwable) {
+                            if (!bitmap.isRecycled) bitmap.recycle()
+                            throw t
+                        }
                     } finally {
-                        page.close()
+                        try { page.close() } catch (_: Throwable) {}
                     }
 
                     val ext = if (isJpeg) "jpg" else "png"
                     val format = if (isJpeg) Bitmap.CompressFormat.JPEG else Bitmap.CompressFormat.PNG
                     val quality = if (isJpeg) 90 else 100
-                    val fileName = "${baseName}_page_${pageIndex + 1}_${System.currentTimeMillis()}.$ext"
+                    val fileName = "${safeBaseName}_page_${pageIndex + 1}_${System.currentTimeMillis()}.$ext"
                     val imageFile = File(outputDir, fileName)
 
                     try {
@@ -296,7 +307,7 @@ object PdfTextAndMediaService {
                             bitmap.compress(format, quality, out)
                         }
                     } finally {
-                        bitmap.recycle()
+                        if (!bitmap.isRecycled) bitmap.recycle()
                     }
 
                     // Mirror to public Pictures/PDFCraft gallery via MediaStore so user sees it in Photos/Gallery
@@ -330,7 +341,10 @@ object PdfTextAndMediaService {
         title: String,
         outputFileName: String
     ): File = withContext(Dispatchers.IO) {
-        val spanned = android.text.Html.fromHtml(htmlContent, android.text.Html.FROM_HTML_MODE_LEGACY)
+        val sanitizedHtml = htmlContent
+            .replace(Regex("(?is)<(script|style|head)[^>]*>.*?</\\1>"), "")
+            .replace(Regex("(?is)<!--.*?-->"), "")
+        val spanned = android.text.Html.fromHtml(sanitizedHtml, android.text.Html.FROM_HTML_MODE_LEGACY)
         val options = TextToPdfOptions(
             title = title.ifBlank { "HTML Document" },
             fontSize = 11f,

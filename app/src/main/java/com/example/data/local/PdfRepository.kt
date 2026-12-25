@@ -71,6 +71,9 @@ class PdfRepository(
     suspend fun toggleFavorite(id: Long, isFavorite: Boolean) =
         dao.setFavorite(id, isFavorite)
 
+    suspend fun setFavoriteByPath(filePath: String, isFavorite: Boolean) =
+        dao.setFavoriteByPath(filePath, isFavorite)
+
     suspend fun deleteProject(id: Long) =
         dao.deleteProjectById(id)
 
@@ -114,7 +117,7 @@ class PdfRepository(
 
         if (renamedFile.absolutePath == oldFilePath) return oldFilePath
 
-        dao.updateProjectFile(id, renamedFile.absolutePath, renamedFile.name)
+        dao.updateProjectFileByPath(oldFilePath, renamedFile.absolutePath, renamedFile.name)
         recentDao.updateRecentFileByPath(oldFilePath, renamedFile.absolutePath, renamedFile.name)
         return renamedFile.absolutePath
     }

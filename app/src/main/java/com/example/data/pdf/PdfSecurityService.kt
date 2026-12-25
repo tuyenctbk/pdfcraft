@@ -25,23 +25,33 @@ object PdfSecurityService {
         ownerPassword: String,
         outputFileName: String
     ): File = withContext(Dispatchers.IO) {
+        require(userPassword.isNotEmpty() || ownerPassword.isNotEmpty()) {
+            "A password is required to protect this PDF."
+        }
         val localFile = PdfEngine.getLocalFileFromUri(context, sourceUri)
         val outputDir = File(context.filesDir, "exports").apply { mkdirs() }
         val outputFile = File(outputDir, PdfEngine.sanitizeOutputFileName(outputFileName, "PDFCraft_Secure"))
 
-        PDDocument.load(localFile).use { doc ->
-            val ap = AccessPermission().apply {
-                setCanExtractContent(true)
-                setCanAssembleDocument(true)
-                setCanPrint(true)
+        PdfEngine.writeAtomically(outputFile) { tempOutput ->
+            PDDocument.load(localFile).use { doc ->
+                val effectiveOwner = ownerPassword.ifEmpty { userPassword }
+                val hasDistinctOwnerRestriction = ownerPassword.isNotEmpty() && ownerPassword != userPassword
+                val ap = AccessPermission().apply {
+                    setCanPrint(true)
+                    setCanExtractContent(!hasDistinctOwnerRestriction)
+                    setCanAssembleDocument(!hasDistinctOwnerRestriction)
+                    setCanModify(!hasDistinctOwnerRestriction)
+                    setCanModifyAnnotations(!hasDistinctOwnerRestriction)
+                    setCanFillInForm(!hasDistinctOwnerRestriction)
+                }
+                val spp = StandardProtectionPolicy(effectiveOwner, userPassword, ap).apply {
+                    encryptionKeyLength = 128
+                    isPreferAES = true
+                }
+                doc.protect(spp)
+                doc.save(tempOutput)
             }
-            val spp = StandardProtectionPolicy(ownerPassword, userPassword, ap).apply {
-                encryptionKeyLength = 128
-            }
-            doc.protect(spp)
-            doc.save(outputFile)
         }
-        outputFile
     }
 
     suspend fun inspectPdfLock(file: File): PdfEngine.PdfLockInspection = withContext(Dispatchers.IO) {
@@ -75,16 +85,16 @@ object PdfSecurityService {
         val outputFile = File(outputDir, PdfEngine.sanitizeOutputFileName(outputFileName, "PDFCraft_Unlocked"))
 
         try {
-            PDDocument.load(localFile, password).use { doc ->
-                if (doc.isEncrypted) {
-                    doc.isAllSecurityToBeRemoved = true
+            PdfEngine.writeAtomically(outputFile) { tempOutput ->
+                PDDocument.load(localFile, password).use { doc ->
+                    if (doc.isEncrypted) {
+                        doc.isAllSecurityToBeRemoved = true
+                    }
+                    doc.save(tempOutput)
                 }
-                doc.save(outputFile)
             }
         } catch (_: InvalidPasswordException) {
-            if (outputFile.exists()) outputFile.delete()
             throw PdfEngine.InvalidPdfPasswordException("Incorrect PDF password")
         }
-        outputFile
     }
 }

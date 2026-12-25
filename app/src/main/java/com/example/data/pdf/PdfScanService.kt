@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Matrix
@@ -17,6 +18,7 @@ import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
 
 /**
@@ -117,100 +119,132 @@ object PdfScanService {
         options: ImageToPdfOptions,
         outputName: String = "PDFCraft_Images.pdf"
     ): File = withContext(Dispatchers.IO) {
+        require(items.isNotEmpty()) { "Select at least one image to convert." }
         val outputDir = File(context.filesDir, "exports").apply { mkdirs() }
         val outputFile = File(outputDir, PdfEngine.sanitizeOutputFileName(outputName, "PDFCraft_Images"))
 
-        PDDocument().use { pdDoc ->
-            var addedCount = 0
-            for (item in items) {
-                var rawBitmap: Bitmap? = null
-                var processedBitmap: Bitmap? = null
-                try {
-                    val localFile = PdfEngine.getLocalFileFromUri(context, item.uri)
-                    rawBitmap = PdfEngine.decodeScaledOrientedBitmap(localFile, maxDimension = 2400)
-                        ?: context.contentResolver.openInputStream(item.uri)?.use {
+        PdfEngine.writeAtomically(outputFile) { tempOutput ->
+            PDDocument().use { pdDoc ->
+                var addedCount = 0
+                for (item in items) {
+                    var rawBitmap: Bitmap? = null
+                    var processedBitmap: Bitmap? = null
+                    var opaqueBitmap: Bitmap? = null
+                    try {
+                        val localFile = PdfEngine.getLocalImageFileFromUri(context, item.uri)
+                        rawBitmap = PdfEngine.decodeScaledOrientedBitmap(
+                            localFile,
+                            maxDimension = 2400,
+                            preserveAlpha = true
+                        ) ?: context.contentResolver.openInputStream(item.uri)?.use {
                             BitmapFactory.decodeStream(it)
                         }
 
-                    val baseBmp = rawBitmap ?: continue
-                    processedBitmap = applyScanFilterAndRotation(baseBmp, item.rotationDegrees, item.filter)
-                    if (processedBitmap.width <= 0 || processedBitmap.height <= 0) continue
+                        val baseBmp = rawBitmap ?: continue
+                        processedBitmap = applyScanFilterAndRotation(baseBmp, item.rotationDegrees, item.filter)
+                        if (processedBitmap.width <= 0 || processedBitmap.height <= 0) continue
 
-                    val pdImage = JPEGFactory.createFromImage(
-                        pdDoc,
-                        processedBitmap,
-                        0.90f
-                    )
+                        // Flatten onto opaque white canvas so transparent PNGs never turn black
+                        // and JPEG encoding avoids PDFBox's heavy /SMask RAM spike
+                        opaqueBitmap = Bitmap.createBitmap(
+                            processedBitmap.width,
+                            processedBitmap.height,
+                            Bitmap.Config.ARGB_8888
+                        )
+                        Canvas(opaqueBitmap).apply {
+                            drawColor(Color.WHITE)
+                            drawBitmap(processedBitmap, 0f, 0f, null)
+                        }
 
-                    val imgW = processedBitmap.width.toFloat()
-                    val imgH = processedBitmap.height.toFloat()
+                        val jpegBytes = ByteArrayOutputStream().use { baos ->
+                            opaqueBitmap.compress(Bitmap.CompressFormat.JPEG, 90, baos)
+                            baos.toByteArray()
+                        }
+                        val pdImage = JPEGFactory.createFromByteArray(pdDoc, jpegBytes)
 
-                    val (pageW, pageH) = when (options.pageSize) {
-                        PdfPageSizePreset.AUTO_FIT -> Pair(imgW, imgH)
-                        PdfPageSizePreset.A4 -> {
-                            val landscape = when (options.orientation) {
-                                PdfPageOrientation.AUTO -> imgW > imgH
-                                PdfPageOrientation.PORTRAIT -> false
-                                PdfPageOrientation.LANDSCAPE -> true
+                        val imgW = processedBitmap.width.toFloat()
+                        val imgH = processedBitmap.height.toFloat()
+
+                        val (pageW, pageH) = when (options.pageSize) {
+                            PdfPageSizePreset.AUTO_FIT -> {
+                                // Cap AUTO_FIT max side to 842pt (A4 height) preserving exact aspect ratio
+                                val maxPt = 842f
+                                if (maxOf(imgW, imgH) > maxPt) {
+                                    val fitScale = maxPt / maxOf(imgW, imgH)
+                                    Pair((imgW * fitScale).coerceAtLeast(32f), (imgH * fitScale).coerceAtLeast(32f))
+                                } else {
+                                    Pair(imgW, imgH)
+                                }
                             }
-                            if (landscape) Pair(841.89f, 595.28f) else Pair(595.28f, 841.89f)
-                        }
-                        PdfPageSizePreset.US_LETTER -> {
-                            val landscape = when (options.orientation) {
-                                PdfPageOrientation.AUTO -> imgW > imgH
-                                PdfPageOrientation.PORTRAIT -> false
-                                PdfPageOrientation.LANDSCAPE -> true
+                            PdfPageSizePreset.A4 -> {
+                                val landscape = when (options.orientation) {
+                                    PdfPageOrientation.AUTO -> imgW > imgH
+                                    PdfPageOrientation.PORTRAIT -> false
+                                    PdfPageOrientation.LANDSCAPE -> true
+                                }
+                                if (landscape) Pair(841.89f, 595.28f) else Pair(595.28f, 841.89f)
                             }
-                            if (landscape) Pair(792f, 612f) else Pair(612f, 792f)
+                            PdfPageSizePreset.US_LETTER -> {
+                                val landscape = when (options.orientation) {
+                                    PdfPageOrientation.AUTO -> imgW > imgH
+                                    PdfPageOrientation.PORTRAIT -> false
+                                    PdfPageOrientation.LANDSCAPE -> true
+                                }
+                                if (landscape) Pair(792f, 612f) else Pair(612f, 792f)
+                            }
+                        }
+
+                        val marginPt = if (options.pageSize == PdfPageSizePreset.AUTO_FIT) {
+                            0f
+                        } else {
+                            when (options.margin) {
+                                PdfPageMargin.NONE -> 0f
+                                PdfPageMargin.STANDARD -> 24f
+                                PdfPageMargin.WIDE -> 48f
+                            }
+                        }
+
+                        val page = PDPage(PDRectangle(pageW, pageH))
+                        pdDoc.addPage(page)
+
+                        val availW = (pageW - marginPt * 2f).coerceAtLeast(32f)
+                        val availH = (pageH - marginPt * 2f).coerceAtLeast(32f)
+                        val scale = minOf(availW / imgW, availH / imgH)
+                        val drawW = imgW * scale
+                        val drawH = imgH * scale
+                        val drawX = (pageW - drawW) / 2f
+                        val drawY = (pageH - drawH) / 2f
+
+                        PDPageContentStream(
+                            pdDoc,
+                            page,
+                            PDPageContentStream.AppendMode.OVERWRITE,
+                            true,
+                            true
+                        ).use { content ->
+                            content.setNonStrokingColor(1f, 1f, 1f)
+                            content.addRect(0f, 0f, pageW, pageH)
+                            content.fill()
+                            content.drawImage(pdImage, drawX, drawY, drawW, drawH)
+                        }
+                        addedCount++
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Error adding image to PDF: ${item.uri}", e)
+                    } finally {
+                        if (opaqueBitmap != null && !opaqueBitmap.isRecycled) {
+                            try { opaqueBitmap.recycle() } catch (_: Exception) {}
+                        }
+                        if (processedBitmap != null && processedBitmap !== rawBitmap && !processedBitmap.isRecycled) {
+                            try { processedBitmap.recycle() } catch (_: Exception) {}
+                        }
+                        if (rawBitmap != null && !rawBitmap.isRecycled) {
+                            try { rawBitmap.recycle() } catch (_: Exception) {}
                         }
                     }
-
-                    val marginPt = if (options.pageSize == PdfPageSizePreset.AUTO_FIT) {
-                        0f
-                    } else {
-                        when (options.margin) {
-                            PdfPageMargin.NONE -> 0f
-                            PdfPageMargin.STANDARD -> 24f
-                            PdfPageMargin.WIDE -> 48f
-                        }
-                    }
-
-                    val page = PDPage(PDRectangle(pageW, pageH))
-                    pdDoc.addPage(page)
-
-                    val availW = (pageW - marginPt * 2f).coerceAtLeast(32f)
-                    val availH = (pageH - marginPt * 2f).coerceAtLeast(32f)
-                    val scale = minOf(availW / imgW, availH / imgH)
-                    val drawW = imgW * scale
-                    val drawH = imgH * scale
-                    val drawX = (pageW - drawW) / 2f
-                    val drawY = (pageH - drawH) / 2f
-
-                    PDPageContentStream(
-                        pdDoc,
-                        page,
-                        PDPageContentStream.AppendMode.OVERWRITE,
-                        true,
-                        true
-                    ).use { content ->
-                        content.setNonStrokingColor(1f, 1f, 1f)
-                        content.addRect(0f, 0f, pageW, pageH)
-                        content.fill()
-                        content.drawImage(pdImage, drawX, drawY, drawW, drawH)
-                    }
-                    addedCount++
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error adding image to PDF: ${item.uri}", e)
-                } finally {
-                    if (processedBitmap != null && processedBitmap !== rawBitmap) {
-                        try { processedBitmap.recycle() } catch (_: Exception) {}
-                    }
-                    try { rawBitmap?.recycle() } catch (_: Exception) {}
                 }
+                require(addedCount > 0) { "No valid images could be converted to PDF." }
+                pdDoc.save(tempOutput)
             }
-            require(addedCount > 0) { "No valid images could be converted to PDF." }
-            pdDoc.save(outputFile)
         }
-        outputFile
     }
 }

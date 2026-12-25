@@ -37,7 +37,8 @@ class SignatureStore private constructor(private val context: Context) {
     fun saveSignature(bitmap: Bitmap): File? {
         return try {
             val dir = signaturesDir()
-            val outFile = File(dir, "sig_${System.currentTimeMillis()}.png")
+            val suffix = java.util.UUID.randomUUID().toString().take(8)
+            val outFile = File(dir, "sig_${System.currentTimeMillis()}_$suffix.png")
             FileOutputStream(outFile).use { fos ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, fos)
             }
@@ -53,9 +54,22 @@ class SignatureStore private constructor(private val context: Context) {
         }
     }
 
-    fun loadSignatureBitmap(file: File): Bitmap? {
+    fun loadSignatureBitmap(file: File, maxDimension: Int = 1200): Bitmap? {
         return try {
-            if (!file.exists()) null else BitmapFactory.decodeFile(file.absolutePath)
+            if (!file.exists()) return null
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.absolutePath, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+            var sampleSize = 1
+            val safeMax = maxDimension.coerceAtLeast(128)
+            while (bounds.outWidth / sampleSize > safeMax || bounds.outHeight / sampleSize > safeMax) {
+                sampleSize *= 2
+            }
+            val opts = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+            BitmapFactory.decodeFile(file.absolutePath, opts)
         } catch (_: Exception) {
             null
         }

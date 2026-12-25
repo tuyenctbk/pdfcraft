@@ -73,7 +73,17 @@ class BillingRepository private constructor(
     private var startedActivityRef: WeakReference<Activity>? = null
 
     private var billingClient: BillingClient? = null
+    @Volatile
     private var isConnected = false
+    @Volatile
+    private var isConnecting = false
+
+    private val connectionLock = Any()
+    private val pendingConnectCallbacks = mutableListOf<Pair<(() -> Unit)?, ((String) -> Unit)?>>()
+    private val inFlightPurchaseTokens = mutableSetOf<String>()
+
+    @Volatile
+    private var pendingPurchaseCallback: ((Boolean, String) -> Unit)? = null
 
     init {
         setupBillingClient()
@@ -145,6 +155,7 @@ class BillingRepository private constructor(
             billingClient = BillingClient.newBuilder(appContext)
                 .setListener(this)
                 .enablePendingPurchases(pendingParams)
+                .enableAutoServiceReconnection()
                 .build()
 
             startConnection()
@@ -155,9 +166,6 @@ class BillingRepository private constructor(
         }
     }
 
-    @Volatile
-    private var isConnecting = false
-
     fun startConnection(
         onConnected: (() -> Unit)? = null,
         onError: ((String) -> Unit)? = null
@@ -167,36 +175,52 @@ class BillingRepository private constructor(
             onError?.invoke(err)
             return
         }
-        if (isConnected && client.isReady) {
+        val shouldStart = synchronized(connectionLock) {
+            if (isConnected && client.isReady) {
+                false
+            } else {
+                if (onConnected != null || onError != null) {
+                    pendingConnectCallbacks.add(onConnected to onError)
+                }
+                if (isConnecting) {
+                    return
+                }
+                isConnecting = true
+                true
+            }
+        }
+        if (!shouldStart) {
             onConnected?.invoke()
             return
         }
-        if (isConnecting && onConnected == null && onError == null) {
-            return
-        }
 
-        isConnecting = true
         _billingStatus.value = BillingStatus.Connecting
         client.startConnection(object : BillingClientStateListener {
             override fun onBillingSetupFinished(billingResult: BillingResult) {
-                isConnecting = false
+                val callbacks = synchronized(connectionLock) {
+                    isConnecting = false
+                    isConnected = billingResult.responseCode == BillingClient.BillingResponseCode.OK
+                    val snapshot = pendingConnectCallbacks.toList()
+                    pendingConnectCallbacks.clear()
+                    snapshot
+                }
                 if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                    isConnected = true
                     _billingStatus.value = BillingStatus.Ready
                     queryInAppProducts()
                     queryUnconsumedPurchases()
-                    onConnected?.invoke()
+                    callbacks.forEach { (okCb, _) -> okCb?.invoke() }
                 } else {
-                    isConnected = false
                     val err = appContext.getString(R.string.billing_error_unavailable, billingResult.debugMessage)
                     _billingStatus.value = BillingStatus.Error(err)
-                    onError?.invoke(err)
+                    callbacks.forEach { (_, errCb) -> errCb?.invoke(err) }
                 }
             }
 
             override fun onBillingServiceDisconnected() {
-                isConnecting = false
-                isConnected = false
+                synchronized(connectionLock) {
+                    isConnecting = false
+                    isConnected = false
+                }
                 _billingStatus.value = BillingStatus.Idle
             }
         })
@@ -232,7 +256,7 @@ class BillingRepository private constructor(
                         val oneTimeOffer = liveDetails.oneTimePurchaseOfferDetails
                         val priceFormatted = oneTimeOffer?.formattedPrice ?: fallback.defaultPriceFormatted
                         fallback.copy(
-                            title = liveDetails.title.replace("(PDFCraft)", "").trim(),
+                            title = liveDetails.name.ifBlank { liveDetails.title }.trim(),
                             description = liveDetails.description.ifBlank { fallback.description },
                             defaultPriceFormatted = priceFormatted,
                             productDetails = liveDetails
@@ -248,7 +272,7 @@ class BillingRepository private constructor(
 
     private fun queryUnconsumedPurchases() {
         val client = billingClient ?: return
-        if (!isConnected) return
+        if (!isConnected || !client.isReady) return
 
         val params = QueryPurchasesParams.newBuilder()
             .setProductType(BillingClient.ProductType.INAPP)
@@ -358,8 +382,10 @@ class BillingRepository private constructor(
             .build()
 
         _billingStatus.value = BillingStatus.Purchasing(tip.id)
+        pendingPurchaseCallback = onResult
         val result = client.launchBillingFlow(activity, flowParams)
         if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+            pendingPurchaseCallback = null
             val err = appContext.getString(R.string.billing_error_purchase_failed, result.debugMessage)
             _billingStatus.value = BillingStatus.Error(err)
             onResult(false, err)
@@ -372,12 +398,16 @@ class BillingRepository private constructor(
                 purchases?.forEach { handlePurchase(it) }
             }
             BillingClient.BillingResponseCode.USER_CANCELED -> {
+                pendingPurchaseCallback = null
                 _billingStatus.value = BillingStatus.Ready
             }
             else -> {
                 val err = appContext.getString(R.string.billing_error_purchase_failed, billingResult.debugMessage)
                 _billingStatus.value = BillingStatus.Error(err)
                 _billingEvents.tryEmit(err)
+                val cb = pendingPurchaseCallback
+                pendingPurchaseCallback = null
+                cb?.invoke(false, err)
             }
         }
     }
@@ -385,11 +415,22 @@ class BillingRepository private constructor(
     private fun handlePurchase(purchase: Purchase) {
         when (purchase.purchaseState) {
             Purchase.PurchaseState.PURCHASED -> {
+                val token = purchase.purchaseToken
+                val added = synchronized(inFlightPurchaseTokens) {
+                    inFlightPurchaseTokens.add(token)
+                }
+                if (!added) return
+
                 val consumeParams = ConsumeParams.newBuilder()
-                    .setPurchaseToken(purchase.purchaseToken)
+                    .setPurchaseToken(token)
                     .build()
 
                 billingClient?.consumeAsync(consumeParams) { result, _ ->
+                    synchronized(inFlightPurchaseTokens) {
+                        inFlightPurchaseTokens.remove(token)
+                    }
+                    val cb = pendingPurchaseCallback
+                    pendingPurchaseCallback = null
                     if (result.responseCode == BillingClient.BillingResponseCode.OK) {
                         SatisfactionManager.getInstance(appContext).markAsSupporter()
                         val productId = purchase.products.firstOrNull() ?: BillingManager.SKU_COFFEE_199
@@ -401,17 +442,25 @@ class BillingRepository private constructor(
                             val msg = appContext.getString(R.string.support_thank_you_title)
                             Toast.makeText(appContext, msg, Toast.LENGTH_SHORT).show()
                             _billingEvents.tryEmit(msg)
+                            cb?.invoke(true, msg)
                         }
                     } else {
                         val err = appContext.getString(R.string.billing_error_purchase_failed, result.debugMessage)
                         _billingStatus.value = BillingStatus.Error(err)
+                        scope.launch { cb?.invoke(false, err) }
                     }
                 }
             }
             Purchase.PurchaseState.PENDING -> {
                 _billingStatus.value = BillingStatus.Pending
+                val cb = pendingPurchaseCallback
+                pendingPurchaseCallback = null
+                scope.launch {
+                    cb?.invoke(false, appContext.getString(R.string.billing_status_pending))
+                }
             }
             else -> {
+                pendingPurchaseCallback = null
                 _billingStatus.value = BillingStatus.Ready
             }
         }
@@ -434,8 +483,11 @@ class BillingRepository private constructor(
     override fun onActivityResumed(activity: Activity) {
         resumedActivityRef = WeakReference(activity)
         startedActivityRef = WeakReference(activity)
-        if (!isConnected) {
+        val client = billingClient
+        if (!isConnected || client?.isReady != true) {
             startConnection()
+        } else {
+            queryUnconsumedPurchases()
         }
     }
 

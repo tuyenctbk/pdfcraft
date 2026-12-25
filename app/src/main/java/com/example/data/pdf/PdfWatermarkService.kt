@@ -19,10 +19,13 @@ import com.tom_roush.pdfbox.util.Matrix
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Modularized service for applying text and image watermarks and generating watermark previews.
- * Extracted from PdfEngine to keep PDF processing modules focused and maintainable.
+ * Properly handles 0/90/180/270-degree page rotations and keeps rotated corner watermarks inside page bounds.
  */
 object PdfWatermarkService {
 
@@ -38,11 +41,13 @@ object PdfWatermarkService {
         val outputDir = File(context.filesDir, "exports").apply { mkdirs() }
         val outputFile = File(outputDir, PdfEngine.sanitizeOutputFileName(outputFileName, "PDFCraft_Watermarked"))
 
-        PDDocument.load(localFile).use { doc ->
-            applyWatermarkToDocument(context, doc, options)
-            doc.save(outputFile)
+        PdfEngine.writeAtomically(outputFile) { tempOutput ->
+            PDDocument.load(localFile).use { doc ->
+                require(doc.numberOfPages > 0) { "PDF has no pages to watermark." }
+                applyWatermarkToDocument(context, doc, options)
+                doc.save(tempOutput)
+            }
         }
-        outputFile
     }
 
     suspend fun generateWatermarkedPreview(
@@ -54,17 +59,24 @@ object PdfWatermarkService {
         var tempWatermarkedFile: File? = null
         var pfd: ParcelFileDescriptor? = null
         var renderer: PdfRenderer? = null
+        var page: PdfRenderer.Page? = null
         try {
+            val safeWidthPx = widthPx.coerceIn(80, 1000)
             val localFile = PdfEngine.getLocalFileFromUri(context, sourceUri)
             val tempDir = File(context.cacheDir, "preview_watermark").apply { mkdirs() }
-            tempWatermarkedFile = File(tempDir, "preview_temp_${System.currentTimeMillis()}.pdf")
+            tempWatermarkedFile = File.createTempFile("preview_wm_", ".pdf", tempDir)
 
             PDDocument.load(localFile).use { doc ->
                 if (doc.numberOfPages == 0) return@withContext null
-                while (doc.numberOfPages > 1) {
-                    doc.removePage(1)
+                // If previewing EVEN_PAGES on a 2+ page doc, preview page 2; otherwise always render watermark on preview page
+                val previewSourceIdx = if (options.pageRange == WatermarkPageRange.EVEN_PAGES && doc.numberOfPages >= 2) 1 else 0
+                val keptPage = doc.getPage(previewSourceIdx)
+                for (i in doc.numberOfPages - 1 downTo 0) {
+                    if (doc.getPage(i) !== keptPage) {
+                        doc.removePage(i)
+                    }
                 }
-                applyWatermarkToDocument(context, doc, options)
+                applyWatermarkToDocument(context, doc, options.copy(pageRange = WatermarkPageRange.ALL_PAGES))
                 doc.save(tempWatermarkedFile)
             }
 
@@ -72,23 +84,31 @@ object PdfWatermarkService {
             renderer = PdfRenderer(pfd)
             if (renderer.pageCount == 0) return@withContext null
 
-            val page = renderer.openPage(0)
+            page = renderer.openPage(0)
+            val pw = page.width.coerceAtLeast(1)
+            val ph = page.height.coerceAtLeast(1)
+            val maxSidePx = 1200
+            val scale = minOf(
+                safeWidthPx.toFloat() / pw.toFloat(),
+                maxSidePx.toFloat() / maxOf(pw, ph).toFloat()
+            )
+            val targetWidth = (pw * scale).toInt().coerceIn(80, maxSidePx)
+            val targetHeight = (ph * scale).toInt().coerceIn(80, maxSidePx)
+            val bitmap = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888)
             try {
-                val pw = page.width.coerceAtLeast(1)
-                val ph = page.height.coerceAtLeast(1)
-                val targetHeight = (widthPx * (ph.toFloat() / pw.toFloat())).toInt().coerceIn(80, 1200)
-                val bitmap = Bitmap.createBitmap(widthPx, targetHeight, Bitmap.Config.ARGB_8888)
                 val canvas = Canvas(bitmap)
                 canvas.drawColor(Color.WHITE)
                 page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                 bitmap
-            } finally {
-                page.close()
+            } catch (t: Throwable) {
+                if (!bitmap.isRecycled) bitmap.recycle()
+                throw t
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Log.e(TAG, "Error generating watermarked preview", e)
             null
         } finally {
+            try { page?.close() } catch (_: Throwable) {}
             try { renderer?.close() } catch (_: Throwable) {}
             try { pfd?.close() } catch (_: Throwable) {}
             try { tempWatermarkedFile?.delete() } catch (_: Throwable) {}
@@ -104,16 +124,22 @@ object PdfWatermarkService {
 
         var pdImage: PDImageXObject? = null
         var rawBitmap: Bitmap? = null
-        if (options.type == WatermarkType.IMAGE && options.imageUri != null) {
+        if (options.type == WatermarkType.IMAGE) {
+            val imageUri = options.imageUri
+                ?: throw IllegalArgumentException("Please choose a watermark image first.")
             try {
-                val imgFile = PdfEngine.getLocalImageFileFromUri(context, options.imageUri)
+                val imgFile = PdfEngine.getLocalImageFileFromUri(context, imageUri)
                 rawBitmap = PdfEngine.decodeScaledOrientedBitmap(imgFile, maxDimension = 1600, preserveAlpha = true)
-                    ?: context.contentResolver.openInputStream(options.imageUri)?.use { BitmapFactory.decodeStream(it) }
-                if (rawBitmap != null) {
+                    ?: context.contentResolver.openInputStream(imageUri)?.use { BitmapFactory.decodeStream(it) }
+                if (rawBitmap != null && rawBitmap.width > 0 && rawBitmap.height > 0) {
                     pdImage = LosslessFactory.createFromImage(doc, rawBitmap)
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to load watermark image", e)
+            }
+            if (pdImage == null || rawBitmap == null) {
+                try { rawBitmap?.recycle() } catch (_: Exception) {}
+                throw IllegalStateException("Unable to decode the selected watermark image.")
             }
         }
 
@@ -122,158 +148,175 @@ object PdfWatermarkService {
         val rFloat = (rgb.getOrElse(0) { 180 }.coerceIn(0, 255)) / 255f
         val gFloat = (rgb.getOrElse(1) { 180 }.coerceIn(0, 255)) / 255f
         val bFloat = (rgb.getOrElse(2) { 180 }.coerceIn(0, 255)) / 255f
+        val safeTextSize = (if (options.textSize.isFinite()) options.textSize else 36f).coerceIn(8f, 144f)
+        val safeRotation = if (options.rotationAngle.isFinite()) options.rotationAngle else 45f
+        val safeOpacity = (if (options.opacity.isFinite()) options.opacity else 0.3f).coerceIn(0.05f, 1.0f)
 
-        for (i in 0 until pageCount) {
-            val shouldApply = when (options.pageRange) {
-                WatermarkPageRange.ALL_PAGES -> true
-                WatermarkPageRange.FIRST_PAGE_ONLY -> i == 0
-                WatermarkPageRange.EVEN_PAGES -> (i + 1) % 2 == 0
-                WatermarkPageRange.ODD_PAGES -> (i + 1) % 2 != 0
-            }
-            if (!shouldApply) continue
-
-            val page = doc.getPage(i)
-            val box = page.cropBox ?: page.mediaBox
-            val originX = box.lowerLeftX
-            val originY = box.lowerLeftY
-            val width = box.width
-            val height = box.height
-
-            PDPageContentStream(
-                doc,
-                page,
-                PDPageContentStream.AppendMode.APPEND,
-                true,
-                true
-            ).use { contentStream ->
-                val gState = PDExtendedGraphicsState().apply {
-                    nonStrokingAlphaConstant = options.opacity.coerceIn(0.05f, 1.0f)
-                    strokingAlphaConstant = options.opacity.coerceIn(0.05f, 1.0f)
+        try {
+            for (i in 0 until pageCount) {
+                val shouldApply = when (options.pageRange) {
+                    WatermarkPageRange.ALL_PAGES -> true
+                    WatermarkPageRange.FIRST_PAGE_ONLY -> i == 0
+                    WatermarkPageRange.EVEN_PAGES -> (i + 1) % 2 == 0
+                    WatermarkPageRange.ODD_PAGES -> (i + 1) % 2 != 0
                 }
-                contentStream.setGraphicsStateParameters(gState)
+                if (!shouldApply) continue
 
-                if (options.type == WatermarkType.TEXT) {
-                    val rawText = options.text.ifBlank { "CONFIDENTIAL" }
-                    val textToDraw = PdfEngine.toWinAnsiSafeText(rawText, font).ifBlank { "CONFIDENTIAL" }
-                    contentStream.setNonStrokingColor(rFloat, gFloat, bFloat)
-                    contentStream.setFont(font, options.textSize)
+                val page = doc.getPage(i)
+                val (width, height, visualMatrix) = PdfEngine.computeVisualPageTransform(page)
 
-                    val textWidth = (font.getStringWidth(textToDraw) / 1000f) * options.textSize
-                    val capHeight = font.fontDescriptor?.capHeight ?: 718f
-                    val textHeight = (capHeight / 1000f) * options.textSize
-                    val rad = Math.toRadians(options.rotationAngle.toDouble())
+                PDPageContentStream(
+                    doc,
+                    page,
+                    PDPageContentStream.AppendMode.APPEND,
+                    true,
+                    true
+                ).use { contentStream ->
+                    contentStream.saveGraphicsState()
+                    contentStream.transform(visualMatrix)
 
-                    if (options.position == WatermarkPosition.TILE) {
-                        val xStep = maxOf(textWidth * 1.4f, 160f)
-                        val yStep = maxOf(textHeight * 3.5f, 120f)
-                        var y = originY + 40f
-                        while (y < originY + height) {
-                            var x = originX + 30f
-                            while (x < originX + width) {
-                                contentStream.beginText()
-                                val matrix = Matrix.getRotateInstance(rad, x, y)
-                                contentStream.setTextMatrix(matrix)
-                                contentStream.showText(textToDraw)
-                                contentStream.endText()
-                                x += xStep
-                            }
-                            y += yStep
-                        }
-                    } else {
-                        val (relX, relY) = calculateTextCoordinates(options.position, width, height, textWidth, textHeight)
-                        val matrix = if (options.position == WatermarkPosition.CENTER) {
-                            val centerX = originX + width / 2f
-                            val centerY = originY + height / 2f
-                            Matrix.getTranslateInstance(centerX, centerY).apply {
-                                concatenate(Matrix.getRotateInstance(rad, 0f, 0f))
-                                concatenate(Matrix.getTranslateInstance(-textWidth / 2f, -textHeight / 2f))
+                    val gState = PDExtendedGraphicsState().apply {
+                        nonStrokingAlphaConstant = safeOpacity
+                        strokingAlphaConstant = safeOpacity
+                    }
+                    contentStream.setGraphicsStateParameters(gState)
+
+                    val rad = Math.toRadians(safeRotation.toDouble())
+                    val absCos = abs(cos(rad)).toFloat()
+                    val absSin = abs(sin(rad)).toFloat()
+
+                    if (options.type == WatermarkType.TEXT) {
+                        val rawText = options.text.ifBlank { "CONFIDENTIAL" }
+                        val textToDraw = PdfEngine.toWinAnsiSafeText(rawText, font).ifBlank { "CONFIDENTIAL" }
+                        contentStream.setNonStrokingColor(rFloat, gFloat, bFloat)
+                        contentStream.setFont(font, safeTextSize)
+
+                        val textWidth = (font.getStringWidth(textToDraw) / 1000f) * safeTextSize
+                        val capHeight = font.fontDescriptor?.capHeight ?: 718f
+                        val textHeight = (capHeight / 1000f) * safeTextSize
+
+                        if (options.position == WatermarkPosition.TILE) {
+                            val xStep = maxOf(textWidth * 1.4f, 160f)
+                            val yStep = maxOf(textHeight * 3.5f, 120f)
+                            var y = -yStep * 0.5f
+                            while (y < height + yStep * 0.5f) {
+                                var x = -xStep * 0.5f
+                                while (x < width + xStep * 0.5f) {
+                                    val matrix = centeredRotatedMatrix(x, y, textWidth, textHeight, rad)
+                                    contentStream.beginText()
+                                    contentStream.setTextMatrix(matrix)
+                                    contentStream.showText(textToDraw)
+                                    contentStream.endText()
+                                    x += xStep
+                                }
+                                y += yStep
                             }
                         } else {
-                            Matrix.getRotateInstance(rad, originX + relX, originY + relY)
+                            val (cx, cy) = calculateCenterCoordinates(
+                                position = options.position,
+                                pageW = width,
+                                pageH = height,
+                                itemW = textWidth,
+                                itemH = textHeight,
+                                absCos = absCos,
+                                absSin = absSin
+                            )
+                            val matrix = centeredRotatedMatrix(cx, cy, textWidth, textHeight, rad)
+                            contentStream.beginText()
+                            contentStream.setTextMatrix(matrix)
+                            contentStream.showText(textToDraw)
+                            contentStream.endText()
                         }
-                        contentStream.beginText()
-                        contentStream.setTextMatrix(matrix)
-                        contentStream.showText(textToDraw)
-                        contentStream.endText()
-                    }
-                } else if (options.type == WatermarkType.IMAGE && pdImage != null && rawBitmap != null && rawBitmap.width > 0 && rawBitmap.height > 0) {
-                    val imgAspect = rawBitmap.height.toFloat() / rawBitmap.width.toFloat()
-                    var imgWidth = (width * options.imageScale.coerceIn(0.08f, 1.0f)).coerceAtLeast(24f)
-                    var imgHeight = imgWidth * imgAspect
-                    if (imgHeight > height * 0.9f) {
-                        val clamp = (height * 0.9f) / imgHeight
-                        imgWidth *= clamp
-                        imgHeight *= clamp
-                    }
-                    val rad = Math.toRadians(options.rotationAngle.toDouble())
+                    } else if (options.type == WatermarkType.IMAGE && pdImage != null && rawBitmap != null) {
+                        val imgAspect = rawBitmap.height.toFloat() / rawBitmap.width.toFloat()
+                        val safeScale = (if (options.imageScale.isFinite()) options.imageScale else 0.4f).coerceIn(0.08f, 1.0f)
+                        var imgWidth = (width * safeScale).coerceAtLeast(24f)
+                        var imgHeight = imgWidth * imgAspect
+                        if (imgHeight > height * 0.9f) {
+                            val clamp = (height * 0.9f) / imgHeight
+                            imgWidth *= clamp
+                            imgHeight *= clamp
+                        }
 
-                    if (options.position == WatermarkPosition.TILE) {
-                        val xStep = maxOf(imgWidth * 1.5f, 120f)
-                        val yStep = maxOf(imgHeight * 1.5f, 120f)
-                        var y = originY + 40f
-                        while (y < originY + height) {
-                            var x = originX + 40f
-                            while (x < originX + width) {
-                                val matrix = Matrix.getRotateInstance(rad, x, y)
-                                matrix.scale(imgWidth, imgHeight)
-                                contentStream.drawImage(pdImage, matrix)
-                                x += xStep
-                            }
-                            y += yStep
-                        }
-                    } else {
-                        val (relX, relY) = calculateImageCoordinates(options.position, width, height, imgWidth, imgHeight)
-                        val matrix = if (options.position == WatermarkPosition.CENTER) {
-                            val centerX = originX + width / 2f
-                            val centerY = originY + height / 2f
-                            Matrix.getTranslateInstance(centerX, centerY).apply {
-                                concatenate(Matrix.getRotateInstance(rad, 0f, 0f))
-                                concatenate(Matrix.getTranslateInstance(-imgWidth / 2f, -imgHeight / 2f))
-                                scale(imgWidth, imgHeight)
+                        if (options.position == WatermarkPosition.TILE) {
+                            val xStep = maxOf(imgWidth * 1.5f, 120f)
+                            val yStep = maxOf(imgHeight * 1.5f, 120f)
+                            var y = -yStep * 0.5f
+                            while (y < height + yStep * 0.5f) {
+                                var x = -xStep * 0.5f
+                                while (x < width + xStep * 0.5f) {
+                                    val matrix = centeredRotatedMatrix(x, y, imgWidth, imgHeight, rad).apply {
+                                        scale(imgWidth, imgHeight)
+                                    }
+                                    contentStream.drawImage(pdImage, matrix)
+                                    x += xStep
+                                }
+                                y += yStep
                             }
                         } else {
-                            Matrix.getRotateInstance(rad, originX + relX, originY + relY).apply {
+                            val (cx, cy) = calculateCenterCoordinates(
+                                position = options.position,
+                                pageW = width,
+                                pageH = height,
+                                itemW = imgWidth,
+                                itemH = imgHeight,
+                                absCos = absCos,
+                                absSin = absSin
+                            )
+                            val matrix = centeredRotatedMatrix(cx, cy, imgWidth, imgHeight, rad).apply {
                                 scale(imgWidth, imgHeight)
                             }
+                            contentStream.drawImage(pdImage, matrix)
                         }
-                        contentStream.drawImage(pdImage, matrix)
                     }
+
+                    contentStream.restoreGraphicsState()
                 }
             }
-        }
-
-        rawBitmap?.let {
-            try { it.recycle() } catch (_: Exception) {}
+        } finally {
+            rawBitmap?.let {
+                try {
+                    if (!it.isRecycled) it.recycle()
+                } catch (_: Exception) {}
+            }
         }
     }
 
-    private fun calculateTextCoordinates(
-        position: WatermarkPosition,
-        width: Float,
-        height: Float,
-        textWidth: Float,
-        textHeight: Float
-    ): Pair<Float, Float> = when (position) {
-        WatermarkPosition.CENTER -> Pair((width - textWidth) / 2f, (height - textHeight) / 2f)
-        WatermarkPosition.TOP_LEFT -> Pair(40f, height - 60f)
-        WatermarkPosition.TOP_RIGHT -> Pair(maxOf(40f, width - textWidth - 40f), height - 60f)
-        WatermarkPosition.BOTTOM_LEFT -> Pair(40f, 40f)
-        WatermarkPosition.BOTTOM_RIGHT -> Pair(maxOf(40f, width - textWidth - 40f), 40f)
-        WatermarkPosition.TILE -> Pair((width - textWidth) / 2f, (height - textHeight) / 2f)
+    private fun centeredRotatedMatrix(
+        centerX: Float,
+        centerY: Float,
+        itemW: Float,
+        itemH: Float,
+        rad: Double
+    ): Matrix {
+        return Matrix.getTranslateInstance(centerX, centerY).apply {
+            concatenate(Matrix.getRotateInstance(rad, 0f, 0f))
+            concatenate(Matrix.getTranslateInstance(-itemW / 2f, -itemH / 2f))
+        }
     }
 
-    private fun calculateImageCoordinates(
+    private fun calculateCenterCoordinates(
         position: WatermarkPosition,
-        width: Float,
-        height: Float,
-        imgWidth: Float,
-        imgHeight: Float
-    ): Pair<Float, Float> = when (position) {
-        WatermarkPosition.CENTER -> Pair((width - imgWidth) / 2f, maxOf(40f, (height - imgHeight) / 2f))
-        WatermarkPosition.TOP_LEFT -> Pair(40f, maxOf(40f, height - imgHeight - 40f))
-        WatermarkPosition.TOP_RIGHT -> Pair(maxOf(40f, width - imgWidth - 40f), maxOf(40f, height - imgHeight - 40f))
-        WatermarkPosition.BOTTOM_LEFT -> Pair(40f, 40f)
-        WatermarkPosition.BOTTOM_RIGHT -> Pair(maxOf(40f, width - imgWidth - 40f), 40f)
-        WatermarkPosition.TILE -> Pair((width - imgWidth) / 2f, maxOf(40f, (height - imgHeight) / 2f))
+        pageW: Float,
+        pageH: Float,
+        itemW: Float,
+        itemH: Float,
+        absCos: Float,
+        absSin: Float
+    ): Pair<Float, Float> {
+        val margin = 32f
+        val rotHalfW = (itemW * absCos + itemH * absSin) / 2f
+        val rotHalfH = (itemW * absSin + itemH * absCos) / 2f
+        val minCx = (margin + rotHalfW).coerceAtMost(pageW / 2f)
+        val maxCx = (pageW - margin - rotHalfW).coerceAtLeast(pageW / 2f)
+        val minCy = (margin + rotHalfH).coerceAtMost(pageH / 2f)
+        val maxCy = (pageH - margin - rotHalfH).coerceAtLeast(pageH / 2f)
+        return when (position) {
+            WatermarkPosition.CENTER, WatermarkPosition.TILE -> Pair(pageW / 2f, pageH / 2f)
+            WatermarkPosition.TOP_LEFT -> Pair(minCx, maxCy)
+            WatermarkPosition.TOP_RIGHT -> Pair(maxCx, maxCy)
+            WatermarkPosition.BOTTOM_LEFT -> Pair(minCx, minCy)
+            WatermarkPosition.BOTTOM_RIGHT -> Pair(maxCx, minCy)
+        }
     }
 }

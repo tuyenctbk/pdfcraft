@@ -46,22 +46,26 @@ object FirebaseConfigManager {
     private val _updateReleaseNotes = MutableStateFlow("")
     val updateReleaseNotes: StateFlow<String> = _updateReleaseNotes.asStateFlow()
 
+    @Volatile
     private var firebaseAnalytics: FirebaseAnalytics? = null
+    private val initialized = java.util.concurrent.atomic.AtomicBoolean(false)
 
     fun initialize(context: Context) {
+        if (!initialized.compareAndSet(false, true)) return
+        val appContext = context.applicationContext
         try {
-            if (FirebaseApp.getApps(context).isEmpty()) {
-                FirebaseApp.initializeApp(context)
+            if (FirebaseApp.getApps(appContext).isEmpty()) {
+                FirebaseApp.initializeApp(appContext)
             }
         } catch (t: Throwable) {
-            Log.w(TAG, "FirebaseApp initialization skipped or failed: ${t.message}")
+            Log.w(TAG, "FirebaseApp initialization skipped or failed: ${t.javaClass.simpleName}")
         }
 
-        if (FirebaseApp.getApps(context).isNotEmpty()) {
+        if (FirebaseApp.getApps(appContext).isNotEmpty()) {
             try {
-                firebaseAnalytics = FirebaseAnalytics.getInstance(context)
+                firebaseAnalytics = FirebaseAnalytics.getInstance(appContext)
             } catch (t: Throwable) {
-                Log.w(TAG, "FirebaseAnalytics init failed: ${t.message}")
+                Log.w(TAG, "FirebaseAnalytics init failed: ${t.javaClass.simpleName}")
             }
 
             try {
@@ -69,7 +73,6 @@ object FirebaseConfigManager {
                 val configSettings = FirebaseRemoteConfigSettings.Builder()
                     .setMinimumFetchIntervalInSeconds(3600)
                     .build()
-                remoteConfig.setConfigSettingsAsync(configSettings)
 
                 val defaults = mapOf(
                     "is_admob_enabled" to false,
@@ -82,47 +85,52 @@ object FirebaseConfigManager {
                     "latest_version_name" to com.example.BuildConfig.VERSION_NAME,
                     "update_release_notes" to ""
                 )
-                remoteConfig.setDefaultsAsync(defaults)
 
-                remoteConfig.fetchAndActivate().addOnCompleteListener { task ->
-                    if (task.isSuccessful) {
-                        val adMobEnabled = remoteConfig.getBoolean("is_admob_enabled")
-                        _isAdMobEnabled.value = adMobEnabled
-                        
-                        val rateThreshold = remoteConfig.getLong("rate_prompt_operation_threshold").toInt()
-                        if (rateThreshold > 0) _ratePromptThreshold.value = rateThreshold
+                val settingsTask = remoteConfig.setConfigSettingsAsync(configSettings)
+                val defaultsTask = remoteConfig.setDefaultsAsync(defaults)
+                com.google.android.gms.tasks.Tasks.whenAllComplete(settingsTask, defaultsTask)
+                    .addOnCompleteListener {
+                        remoteConfig.fetchAndActivate().addOnCompleteListener { task ->
+                            if (task.isSuccessful) {
+                                val adMobEnabled = remoteConfig.getBoolean("is_admob_enabled")
+                                _isAdMobEnabled.value = adMobEnabled
 
-                        val shareThreshold = remoteConfig.getLong("share_prompt_operation_threshold").toInt()
-                        if (shareThreshold > 0) _sharePromptThreshold.value = shareThreshold
+                                val rateThreshold = remoteConfig.getLong("rate_prompt_operation_threshold").toInt()
+                                if (rateThreshold > 0) _ratePromptThreshold.value = rateThreshold
 
-                        val shareUrl = remoteConfig.getString("app_share_url")
-                        if (shareUrl.isNotBlank()) _appShareUrl.value = shareUrl
+                                val shareThreshold = remoteConfig.getLong("share_prompt_operation_threshold").toInt()
+                                if (shareThreshold > 0) _sharePromptThreshold.value = shareThreshold
 
-                        val bannerId = remoteConfig.getString("banner_ad_unit_id")
-                        if (bannerId.isNotBlank()) {
-                            _bannerAdUnitId.value = bannerId
+                                val shareUrl = remoteConfig.getString("app_share_url")
+                                if (shareUrl.isNotBlank()) _appShareUrl.value = shareUrl
+
+                                val bannerId = remoteConfig.getString("banner_ad_unit_id")
+                                if (bannerId.isNotBlank()) {
+                                    _bannerAdUnitId.value = bannerId
+                                }
+                                val interstitialId = remoteConfig.getString("interstitial_ad_unit_id")
+                                if (interstitialId.isNotBlank()) {
+                                    _interstitialAdUnitId.value = interstitialId
+                                }
+
+                                // Publish versionName & releaseNotes BEFORE versionCode so UI observers always read matched metadata
+                                val vName = remoteConfig.getString("latest_version_name")
+                                if (vName.isNotBlank()) _latestVersionName.value = vName
+
+                                val notes = remoteConfig.getString("update_release_notes")
+                                if (notes.isNotBlank()) _updateReleaseNotes.value = notes
+
+                                val vCode = remoteConfig.getLong("latest_version_code").toInt()
+                                if (vCode > 0) _latestVersionCode.value = vCode
+
+                                Log.d(TAG, "Remote Config fetched successfully. AdMob enabled = $adMobEnabled, vCode = $vCode")
+                            } else {
+                                Log.w(TAG, "Remote Config fetch failed", task.exception)
+                            }
                         }
-                        val interstitialId = remoteConfig.getString("interstitial_ad_unit_id")
-                        if (interstitialId.isNotBlank()) {
-                            _interstitialAdUnitId.value = interstitialId
-                        }
-
-                        val vCode = remoteConfig.getLong("latest_version_code").toInt()
-                        if (vCode > 0) _latestVersionCode.value = vCode
-
-                        val vName = remoteConfig.getString("latest_version_name")
-                        if (vName.isNotBlank()) _latestVersionName.value = vName
-
-                        val notes = remoteConfig.getString("update_release_notes")
-                        if (notes.isNotBlank()) _updateReleaseNotes.value = notes
-
-                        Log.d(TAG, "Remote Config fetched successfully. AdMob enabled = $adMobEnabled, vCode = $vCode")
-                    } else {
-                        Log.w(TAG, "Remote Config fetch failed", task.exception)
                     }
-                }
             } catch (t: Throwable) {
-                Log.w(TAG, "FirebaseRemoteConfig init failed: ${t.message}")
+                Log.w(TAG, "FirebaseRemoteConfig init failed: ${t.javaClass.simpleName}")
             }
         }
     }
@@ -179,11 +187,11 @@ object FirebaseConfigManager {
     }
 
     fun recordException(throwable: Throwable) {
-        Log.w(TAG, "Recorded exception: ${throwable.message}")
+        // Never transmit raw exception messages to Analytics, as they can include local PDF filenames or URIs.
+        Log.w(TAG, "Recorded exception: ${throwable.javaClass.simpleName}")
         try {
             val bundle = Bundle().apply {
-                putString("exception_message", throwable.message ?: "Unknown error")
-                putString("exception_class", throwable.javaClass.name)
+                putString("exception_class", throwable.javaClass.simpleName)
             }
             firebaseAnalytics?.logEvent("app_exception", bundle)
         } catch (_: Throwable) {}

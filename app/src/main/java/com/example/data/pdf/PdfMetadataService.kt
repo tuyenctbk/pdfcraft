@@ -6,6 +6,7 @@ import android.util.Log
 import com.tom_roush.pdfbox.cos.COSBase
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDDocumentInformation
+import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -32,10 +33,15 @@ object PdfMetadataService {
                 doc.pages.forEachIndexed { idx, page ->
                     pageMap[page.cosObject] = idx
                 }
+                val visited = HashSet<COSBase>()
 
                 fun walk(item: PDOutlineItem?, depth: Int) {
                     var current = item
                     while (current != null && entries.size < 500) {
+                        val cosObj = current.cosObject
+                        if (cosObj != null && !visited.add(cosObj)) {
+                            break
+                        }
                         val title = current.title?.trim().orEmpty()
                         val resolvedPageIndex = try {
                             val destPage = current.findDestinationPage(doc)
@@ -75,8 +81,8 @@ object PdfMetadataService {
             author = "",
             subject = "",
             keywords = "",
-            creator = "PDFCraft Studio",
-            producer = "Apache PDFBox",
+            creator = "",
+            producer = "",
             pageCount = 0,
             creationDateFormatted = "Unknown",
             modDateFormatted = "Unknown",
@@ -98,14 +104,16 @@ object PdfMetadataService {
                     author = info?.author ?: "",
                     subject = info?.subject ?: "",
                     keywords = info?.keywords ?: "",
-                    creator = info?.creator ?: "PDFCraft Studio",
-                    producer = info?.producer ?: "Apache PDFBox",
+                    creator = info?.creator ?: "",
+                    producer = info?.producer ?: "",
                     pageCount = doc.numberOfPages,
                     creationDateFormatted = cDateStr,
                     modDateFormatted = mDateStr,
                     isEncrypted = doc.isEncrypted
                 )
             }
+        } catch (_: InvalidPasswordException) {
+            metadata = metadata.copy(isEncrypted = true)
         } catch (e: Exception) {
             Log.e(TAG, "Error reading PDF metadata", e)
         }
@@ -122,19 +130,22 @@ object PdfMetadataService {
         val outputDir = File(context.filesDir, "exports").apply { mkdirs() }
         val outputFile = File(outputDir, PdfEngine.sanitizeOutputFileName(outputFileName, "PDFCraft_Metadata"))
 
-        PDDocument.load(localFile).use { doc ->
-            var info = doc.documentInformation
-            if (info == null) {
-                info = PDDocumentInformation()
+        PdfEngine.writeAtomically(outputFile) { tempOutput ->
+            PDDocument.load(localFile).use { doc ->
+                var info = doc.documentInformation
+                if (info == null) {
+                    info = PDDocumentInformation()
+                }
+                info.title = metadata.title
+                info.author = metadata.author
+                info.subject = metadata.subject
+                info.keywords = metadata.keywords
+                info.modificationDate = Calendar.getInstance()
+                doc.documentInformation = info
+                // Clear stale XMP metadata stream so external viewers display the updated Info dictionary
+                doc.documentCatalog?.metadata = null
+                doc.save(tempOutput)
             }
-            info.title = metadata.title
-            info.author = metadata.author
-            info.subject = metadata.subject
-            info.keywords = metadata.keywords
-            info.modificationDate = Calendar.getInstance()
-            doc.documentInformation = info
-            doc.save(outputFile)
         }
-        outputFile
     }
 }

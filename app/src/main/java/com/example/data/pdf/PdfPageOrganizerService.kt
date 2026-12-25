@@ -1,6 +1,7 @@
 package com.example.data.pdf
 
 import android.content.Context
+import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
@@ -30,7 +31,7 @@ data class OrganizerPageItem(
     val sourceLabel: String = ""
 ) {
     val normalizedRotation: Int
-        get() = ((rotationDegrees % 360) + 360) % 360
+        get() = ((((rotationDegrees / 90) * 90) % 360) + 360) % 360
 }
 
 /**
@@ -53,64 +54,83 @@ object PdfPageOrganizerService {
             PdfEngine.sanitizeOutputFileName(outputFileName, "PDFCraft_Organized")
         )
 
-        val openSourceDocs = linkedMapOf<String, PDDocument>()
-        try {
-            // Open every distinct source PDF once and keep open until outDoc.save() completes
-            for (item in items) {
-                val src = item.sourceFile ?: continue
-                if (!item.isBlankPage && src.exists() && !openSourceDocs.containsKey(src.absolutePath)) {
-                    openSourceDocs[src.absolutePath] = PDDocument.load(src)
-                }
-            }
-
-            // Pick a sensible reference page size for inserted blank pages (matches first real page or A4)
-            var referenceRect: PDRectangle = PDRectangle.A4
-            for (item in items) {
-                val src = item.sourceFile ?: continue
-                if (!item.isBlankPage) {
-                    val srcDoc = openSourceDocs[src.absolutePath]
-                    if (srcDoc != null && item.sourcePageIndex in 0 until srcDoc.numberOfPages) {
-                        val refPage = srcDoc.getPage(item.sourcePageIndex)
-                        referenceRect = refPage.cropBox ?: refPage.mediaBox ?: PDRectangle.A4
-                        break
-                    }
-                }
-            }
-
-            PDDocument().use { outDoc ->
+        PdfEngine.writeAtomically(outputFile) { tempOutput ->
+            val openSourceDocs = linkedMapOf<String, PDDocument>()
+            try {
+                // Open every distinct source PDF once and keep open until outDoc.save() completes
                 for (item in items) {
-                    if (item.isBlankPage || item.sourceFile == null) {
-                        val blankPage = PDPage(
-                            PDRectangle(referenceRect.width, referenceRect.height)
-                        )
-                        if (item.normalizedRotation != 0) {
-                            blankPage.rotation = item.normalizedRotation
-                        }
-                        outDoc.addPage(blankPage)
-                        drawBlankPageStyle(outDoc, blankPage, item.blankStyle)
-                    } else {
-                        val srcDoc = openSourceDocs[item.sourceFile.absolutePath] ?: continue
-                        if (item.sourcePageIndex !in 0 until srcDoc.numberOfPages) continue
-                        val srcPage = srcDoc.getPage(item.sourcePageIndex)
-                        val imported = outDoc.importPage(srcPage)
-                        val baseRot = ((srcPage.rotation % 360) + 360) % 360
-                        val finalRot = (baseRot + item.normalizedRotation) % 360
-                        imported.rotation = finalRot
+                    if (item.isBlankPage) continue
+                    val src = item.sourceFile
+                        ?: throw IllegalArgumentException("Missing source PDF reference for page slot.")
+                    if (!src.exists()) {
+                        throw IllegalArgumentException("Source PDF is no longer available: ${src.name}")
+                    }
+                    if (!openSourceDocs.containsKey(src.absolutePath)) {
+                        openSourceDocs[src.absolutePath] = PDDocument.load(src)
                     }
                 }
-                require(outDoc.numberOfPages > 0) { "No valid pages were exported." }
-                outDoc.save(outputFile)
-            }
-        } finally {
-            openSourceDocs.values.forEach { doc ->
-                try {
-                    doc.close()
-                } catch (_: Exception) {
+
+                // Pick a sensible visual reference page size for inserted blank pages (matches first real page or A4)
+                var referenceRect: PDRectangle = PDRectangle.A4
+                for (item in items) {
+                    val src = item.sourceFile ?: continue
+                    if (!item.isBlankPage) {
+                        val srcDoc = openSourceDocs[src.absolutePath]
+                        if (srcDoc != null && item.sourcePageIndex in 0 until srcDoc.numberOfPages) {
+                            val refPage = srcDoc.getPage(item.sourcePageIndex)
+                            val rawBox = refPage.cropBox ?: refPage.mediaBox ?: PDRectangle.A4
+                            val refRot = ((refPage.rotation % 360) + 360) % 360
+                            referenceRect = if (refRot == 90 || refRot == 270) {
+                                PDRectangle(rawBox.height, rawBox.width)
+                            } else {
+                                PDRectangle(rawBox.width, rawBox.height)
+                            }
+                            break
+                        }
+                    }
+                }
+
+                PDDocument().use { outDoc ->
+                    for (item in items) {
+                        if (item.isBlankPage || item.sourceFile == null) {
+                            val blankPage = PDPage(
+                                PDRectangle(referenceRect.width, referenceRect.height)
+                            )
+                            if (item.normalizedRotation != 0) {
+                                blankPage.rotation = item.normalizedRotation
+                            }
+                            outDoc.addPage(blankPage)
+                            drawBlankPageStyle(outDoc, blankPage, item.blankStyle)
+                        } else {
+                            val srcDoc = openSourceDocs[item.sourceFile.absolutePath]
+                                ?: throw IllegalArgumentException("Source PDF could not be loaded: ${item.sourceFile.name}")
+                            if (item.sourcePageIndex !in 0 until srcDoc.numberOfPages) {
+                                throw IllegalArgumentException(
+                                    "Page ${item.sourcePageIndex + 1} is out of bounds for ${item.sourceFile.name}."
+                                )
+                            }
+                            val srcPage = srcDoc.getPage(item.sourcePageIndex)
+                            val imported = outDoc.importPage(srcPage)
+                            if (srcPage.resources != null && !imported.cosObject.containsKey(COSName.RESOURCES)) {
+                                imported.resources = srcPage.resources
+                            }
+                            val baseRot = ((srcPage.rotation % 360) + 360) % 360
+                            val finalRot = (baseRot + item.normalizedRotation) % 360
+                            imported.rotation = finalRot
+                        }
+                    }
+                    require(outDoc.numberOfPages > 0) { "No valid pages were exported." }
+                    outDoc.save(tempOutput)
+                }
+            } finally {
+                openSourceDocs.values.forEach { doc ->
+                    try {
+                        doc.close()
+                    } catch (_: Exception) {
+                    }
                 }
             }
         }
-
-        outputFile
     }
 
     private fun drawBlankPageStyle(
@@ -119,8 +139,8 @@ object PdfPageOrganizerService {
         style: BlankPageStyle
     ) {
         val box = page.mediaBox ?: PDRectangle.A4
-        val w = box.width
-        val h = box.height
+        val w = box.width.coerceAtLeast(1f)
+        val h = box.height.coerceAtLeast(1f)
 
         PDPageContentStream(
             doc,
@@ -137,48 +157,52 @@ object PdfPageOrganizerService {
             when (style) {
                 BlankPageStyle.BLANK -> Unit
                 BlankPageStyle.LINED -> {
-                    val marginX = 48f
-                    val topMargin = 64f
-                    val bottomMargin = 54f
+                    val marginX = minOf(48f, w * 0.12f)
+                    val topMargin = minOf(64f, h * 0.15f)
+                    val bottomMargin = minOf(54f, h * 0.12f)
                     val lineSpacing = 24f
 
-                    // Subtle margin rule on left
-                    cs.setStrokingColor(0.94f, 0.72f, 0.72f)
-                    cs.setLineWidth(0.75f)
-                    cs.moveTo(marginX + 12f, bottomMargin)
-                    cs.lineTo(marginX + 12f, h - topMargin + 10f)
-                    cs.stroke()
-
-                    // Soft horizontal notebook lines
-                    cs.setStrokingColor(0.80f, 0.85f, 0.90f)
-                    cs.setLineWidth(0.6f)
-                    var y = h - topMargin
-                    while (y >= bottomMargin) {
-                        cs.moveTo(marginX, y)
-                        cs.lineTo(w - marginX, y)
+                    if (w > marginX * 2f + 24f && h > topMargin + bottomMargin + lineSpacing) {
+                        // Subtle margin rule on left
+                        cs.setStrokingColor(0.94f, 0.72f, 0.72f)
+                        cs.setLineWidth(0.75f)
+                        cs.moveTo(marginX + 12f, bottomMargin)
+                        cs.lineTo(marginX + 12f, (h - topMargin + 10f).coerceAtMost(h - 4f))
                         cs.stroke()
-                        y -= lineSpacing
+
+                        // Soft horizontal notebook lines
+                        cs.setStrokingColor(0.80f, 0.85f, 0.90f)
+                        cs.setLineWidth(0.6f)
+                        var y = h - topMargin
+                        while (y >= bottomMargin) {
+                            cs.moveTo(marginX, y)
+                            cs.lineTo(w - marginX, y)
+                            cs.stroke()
+                            y -= lineSpacing
+                        }
                     }
                 }
                 BlankPageStyle.GRID -> {
-                    val margin = 36f
+                    val margin = minOf(36f, minOf(w, h) * 0.10f)
                     val step = 20f
-                    cs.setStrokingColor(0.84f, 0.88f, 0.92f)
-                    cs.setLineWidth(0.5f)
+                    if (w > margin * 2f + step && h > margin * 2f + step) {
+                        cs.setStrokingColor(0.84f, 0.88f, 0.92f)
+                        cs.setLineWidth(0.5f)
 
-                    var x = margin
-                    while (x <= w - margin) {
-                        cs.moveTo(x, margin)
-                        cs.lineTo(x, h - margin)
-                        cs.stroke()
-                        x += step
-                    }
-                    var y = margin
-                    while (y <= h - margin) {
-                        cs.moveTo(margin, y)
-                        cs.lineTo(w - margin, y)
-                        cs.stroke()
-                        y += step
+                        var x = margin
+                        while (x <= w - margin) {
+                            cs.moveTo(x, margin)
+                            cs.lineTo(x, h - margin)
+                            cs.stroke()
+                            x += step
+                        }
+                        var y = margin
+                        while (y <= h - margin) {
+                            cs.moveTo(margin, y)
+                            cs.lineTo(w - margin, y)
+                            cs.stroke()
+                            y += step
+                        }
                     }
                 }
             }

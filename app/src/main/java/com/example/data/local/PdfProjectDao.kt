@@ -23,6 +23,9 @@ interface PdfProjectDao {
     @Query("UPDATE pdf_projects SET isFavorite = :isFavorite WHERE id = :id")
     suspend fun setFavorite(id: Long, isFavorite: Boolean)
 
+    @Query("UPDATE pdf_projects SET isFavorite = :isFavorite WHERE outputFilePath = :filePath")
+    suspend fun setFavoriteByPath(filePath: String, isFavorite: Boolean)
+
     @Query("UPDATE pdf_projects SET outputFilePath = :newPath, title = :newTitle WHERE id = :id")
     suspend fun updateProjectFile(id: Long, newPath: String, newTitle: String)
 
