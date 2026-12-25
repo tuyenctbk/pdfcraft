@@ -80,6 +80,15 @@ fun AnimatedSplashOverlay(
         ),
         label = "glowAlpha"
     )
+    val haloProgress by pulseTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "haloProgress"
+    )
 
     LaunchedEffect(Unit) {
         launch {
@@ -132,6 +141,7 @@ fun AnimatedSplashOverlay(
                 )
             )
             .drawBehind {
+                val glowCenter = Offset(size.width / 2f, size.height * 0.43f)
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
@@ -139,11 +149,17 @@ fun AnimatedSplashOverlay(
                             EmeraldPrimary.copy(alpha = 0.06f),
                             Color.Transparent
                         ),
-                        center = Offset(size.width / 2f, size.height * 0.43f),
+                        center = glowCenter,
                         radius = size.minDimension * 0.62f
                     ),
                     radius = size.minDimension * 0.62f,
-                    center = Offset(size.width / 2f, size.height * 0.43f)
+                    center = glowCenter
+                )
+                drawCircle(
+                    color = EmeraldPrimaryLight.copy(alpha = (1f - haloProgress) * 0.22f),
+                    radius = size.minDimension * (0.14f + haloProgress * 0.24f),
+                    center = glowCenter,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
                 )
             }
             .safeDrawingPadding()
@@ -175,7 +191,7 @@ fun AnimatedSplashOverlay(
                     .alpha(logoAlpha.value)
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.ic_pdfcraft_emblem_1795782138112),
+                    painter = painterResource(id = R.drawable.ic_pdfcraft_emblem),
                     contentDescription = stringResource(R.string.cd_studio_logo),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier

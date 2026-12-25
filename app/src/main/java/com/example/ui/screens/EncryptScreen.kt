@@ -86,7 +86,7 @@ fun EncryptScreen(
                     Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
                             onClick = { viewModel.setActiveTool(null) },
-                            modifier = Modifier.size(36.dp).testTag("encrypt_back_button")
+                            modifier = Modifier.testTag("encrypt_back_button")
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,

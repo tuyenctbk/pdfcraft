@@ -881,13 +881,12 @@ fun PdfPreviewScreen(
                             )
                         }
                         IconButton(
-                            onClick = { statusBannerMessage = null },
-                            modifier = Modifier.size(24.dp)
+                            onClick = { statusBannerMessage = null }
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = stringResource(R.string.action_close),
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                         }
                     }
@@ -1516,19 +1515,17 @@ private fun PdfRendererPageGrid(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                 // 1-Tap Rotate Page (+90°)
                                 FilledTonalIconButton(
                                     onClick = { onRotateSinglePage(pageIdx, 90) },
                                     enabled = !isDeleted,
-                                    modifier = Modifier
-                                        .size(30.dp)
-                                        .testTag("pdf_preview_rotate_page_$pageIdx")
+                                    modifier = Modifier.testTag("pdf_preview_rotate_page_$pageIdx")
                                 ) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.RotateRight,
                                         contentDescription = stringResource(R.string.tool_rotate_title),
-                                        modifier = Modifier.size(15.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 }
 
@@ -1548,14 +1545,12 @@ private fun PdfRendererPageGrid(
                                                 MaterialTheme.colorScheme.error
                                             }
                                         ),
-                                        modifier = Modifier
-                                            .size(30.dp)
-                                            .testTag("pdf_preview_delete_page_$pageIdx")
+                                        modifier = Modifier.testTag("pdf_preview_delete_page_$pageIdx")
                                     ) {
                                         Icon(
                                             imageVector = if (isDeleted) Icons.Default.RestoreFromTrash else Icons.Default.DeleteOutline,
                                             contentDescription = stringResource(R.string.action_delete),
-                                            modifier = Modifier.size(15.dp)
+                                            modifier = Modifier.size(16.dp)
                                         )
                                     }
                                 }
@@ -1564,9 +1559,7 @@ private fun PdfRendererPageGrid(
                             // 1-Tap Navigate / Inspect Page
                             FilledTonalIconButton(
                                 onClick = { onInspectPage(pageIdx) },
-                                modifier = Modifier
-                                    .size(30.dp)
-                                    .testTag("pdf_preview_inspect_page_$pageIdx")
+                                modifier = Modifier.testTag("pdf_preview_inspect_page_$pageIdx")
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.ZoomIn,
@@ -1785,7 +1778,7 @@ private fun PdfRendererSinglePageInspector(
                 ) {
                     IconButton(
                         onClick = { zoomScale = (zoomScale - 0.25f).coerceAtLeast(1f) },
-                        modifier = Modifier.size(32.dp).testTag("inspector_zoom_out")
+                        modifier = Modifier.testTag("inspector_zoom_out")
                     ) {
                         Icon(Icons.Default.ZoomOut, contentDescription = stringResource(R.string.preview_zoom_out), tint = Color.White, modifier = Modifier.size(18.dp))
                     }
@@ -1806,14 +1799,14 @@ private fun PdfRendererSinglePageInspector(
 
                     IconButton(
                         onClick = { zoomScale = (zoomScale + 0.25f).coerceAtMost(4f) },
-                        modifier = Modifier.size(32.dp).testTag("inspector_zoom_in")
+                        modifier = Modifier.testTag("inspector_zoom_in")
                     ) {
                         Icon(Icons.Default.ZoomIn, contentDescription = stringResource(R.string.preview_zoom_in), tint = Color.White, modifier = Modifier.size(18.dp))
                     }
 
                     IconButton(
                         onClick = { onRotateCurrentPage(90) },
-                        modifier = Modifier.size(32.dp).testTag("inspector_rotate_page")
+                        modifier = Modifier.testTag("inspector_rotate_page")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.RotateRight,
@@ -1826,7 +1819,7 @@ private fun PdfRendererSinglePageInspector(
                     if (onToggleDeleteCurrentPage != null) {
                         IconButton(
                             onClick = onToggleDeleteCurrentPage,
-                            modifier = Modifier.size(32.dp).testTag("inspector_delete_page")
+                            modifier = Modifier.testTag("inspector_delete_page")
                         ) {
                             Icon(
                                 imageVector = if (isDeleted) Icons.Default.RestoreFromTrash else Icons.Default.DeleteOutline,

@@ -147,7 +147,7 @@ fun CompressScreen(
                     Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
                             onClick = { viewModel.setActiveTool(null) },
-                            modifier = Modifier.size(36.dp).testTag("compress_back_button")
+                            modifier = Modifier.testTag("compress_back_button")
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,

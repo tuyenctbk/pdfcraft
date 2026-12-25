@@ -52,6 +52,171 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val db = PdfDatabase.getInstance(application)
     private val repository = PdfRepository(db.pdfProjectDao(), db.recentFileDao())
     private val prefs = application.getSharedPreferences("pdfcraft_prefs", Context.MODE_PRIVATE)
+    val readerProgressStore: com.example.ui.util.ReaderProgressStore =
+        com.example.ui.util.ReaderProgressStore.getInstance(application)
+    val signatureStore: com.example.ui.util.SignatureStore =
+        com.example.ui.util.SignatureStore.getInstance(application)
+    val favoritesStore: com.example.ui.util.FavoritesStore =
+        com.example.ui.util.FavoritesStore.getInstance(application)
+    val libraryOrganizationStore: com.example.ui.util.LibraryOrganizationStore =
+        com.example.ui.util.LibraryOrganizationStore.getInstance(application)
+
+    val favoriteFilePaths: StateFlow<Set<String>> = favoritesStore.favoriteFilePaths
+    val pinnedHubTools: StateFlow<List<PdfOperationType>> = favoritesStore.pinnedTools
+
+    val libraryFolders: StateFlow<List<com.example.ui.util.LibraryFolder>> = libraryOrganizationStore.folders
+    val libraryTags: StateFlow<List<com.example.ui.util.LibraryTag>> = libraryOrganizationStore.tags
+    val fileFolderMap: StateFlow<Map<String, String>> = libraryOrganizationStore.fileFolderMap
+    val fileTagsMap: StateFlow<Map<String, Set<String>>> = libraryOrganizationStore.fileTagsMap
+
+    val pageOrganizerController: com.example.ui.controllers.PageOrganizerController =
+        com.example.ui.controllers.PageOrganizerController(
+            application = application,
+            scope = viewModelScope,
+            repository = repository,
+            setProcessing = { active, msg ->
+                _isProcessing.value = active
+                if (msg.isNotEmpty()) _processingMessage.value = msg
+            },
+            showMessage = { msg -> _userMessage.value = msg },
+            recordRecentFile = { file, pages -> recordRecentFileAccess(file, pages) },
+            publishCompletedOutput = { file, op, summary -> publishCompletedPdfOutput(file, op, summary) }
+        )
+
+    private val securityToolsController: com.example.ui.controllers.SecurityToolsController =
+        com.example.ui.controllers.SecurityToolsController(
+            application = application,
+            scope = viewModelScope,
+            repository = repository,
+            setProcessing = { active, msg ->
+                _isProcessing.value = active
+                if (msg.isNotEmpty()) _processingMessage.value = msg
+            },
+            showMessage = { msg -> _userMessage.value = msg },
+            recordRecentFile = { file, pages -> recordRecentFileAccess(file, pages) },
+            publishCompletedOutput = { file, op, summary -> publishCompletedPdfOutput(file, op, summary) }
+        )
+
+    private val redactCropController: com.example.ui.controllers.RedactCropController =
+        com.example.ui.controllers.RedactCropController(
+            application = application,
+            scope = viewModelScope,
+            repository = repository,
+            setProcessing = { active, msg ->
+                _isProcessing.value = active
+                if (msg.isNotEmpty()) _processingMessage.value = msg
+            },
+            showMessage = { msg -> _userMessage.value = msg },
+            recordRecentFile = { file, pages -> recordRecentFileAccess(file, pages) },
+            publishCompletedOutput = { file, op, summary -> publishCompletedPdfOutput(file, op, summary) }
+        )
+
+    private val markupController: com.example.ui.controllers.MarkupController =
+        com.example.ui.controllers.MarkupController(
+            application = application,
+            scope = viewModelScope,
+            repository = repository,
+            setProcessing = { active, msg ->
+                _isProcessing.value = active
+                if (msg.isNotEmpty()) _processingMessage.value = msg
+            },
+            showMessage = { msg -> _userMessage.value = msg },
+            recordRecentFile = { file, pages -> recordRecentFileAccess(file, pages) },
+            publishCompletedOutput = { file, op, summary -> publishCompletedPdfOutput(file, op, summary) }
+        )
+
+    fun createLibraryFolder(name: String, colorHex: Long): Boolean {
+        val created = libraryOrganizationStore.createFolder(name, colorHex)
+        _userMessage.value = if (created != null) {
+            str(R.string.library_folder_created_msg, created.name)
+        } else {
+            str(R.string.library_folder_duplicate_msg)
+        }
+        return created != null
+    }
+
+    fun renameLibraryFolder(folderId: String, newName: String, newColorHex: Long? = null): Boolean {
+        val ok = libraryOrganizationStore.renameFolder(folderId, newName, newColorHex)
+        if (!ok) _userMessage.value = str(R.string.library_folder_duplicate_msg)
+        return ok
+    }
+
+    fun deleteLibraryFolder(folderId: String) {
+        libraryOrganizationStore.deleteFolder(folderId)
+        _userMessage.value = str(R.string.library_folder_deleted_msg)
+    }
+
+    fun assignFileToFolder(filePath: String, folderId: String?) {
+        libraryOrganizationStore.assignFileToFolder(filePath, folderId)
+    }
+
+    fun assignSelectedFilesToFolder(projectIds: Set<Long>, folderId: String?) {
+        val paths = historyState.value.filter { it.id in projectIds }.map { it.outputFilePath }
+        libraryOrganizationStore.assignFilesToFolder(paths, folderId)
+        clearLibraryProjectSelection()
+        val folderName = libraryFolders.value.firstOrNull { it.id == folderId }?.name
+        _userMessage.value = if (folderName != null) {
+            str(R.string.library_moved_files_to_folder, paths.size, folderName)
+        } else {
+            str(R.string.library_removed_from_folder, paths.size)
+        }
+    }
+
+    fun createLibraryTag(name: String, colorHex: Long): Boolean {
+        val created = libraryOrganizationStore.createTag(name, colorHex)
+        _userMessage.value = if (created != null) {
+            str(R.string.library_tag_created_msg, created.name)
+        } else {
+            str(R.string.library_tag_duplicate_msg)
+        }
+        return created != null
+    }
+
+    fun deleteLibraryTag(tagId: String) {
+        libraryOrganizationStore.deleteTag(tagId)
+        _userMessage.value = str(R.string.library_tag_deleted_msg)
+    }
+
+    fun toggleTagForFile(filePath: String, tagId: String) {
+        libraryOrganizationStore.toggleTagForFile(filePath, tagId)
+    }
+
+    fun addTagToSelectedFiles(projectIds: Set<Long>, tagId: String) {
+        val paths = historyState.value.filter { it.id in projectIds }.map { it.outputFilePath }
+        libraryOrganizationStore.addTagToFiles(paths, tagId)
+        clearLibraryProjectSelection()
+        val tagName = libraryTags.value.firstOrNull { it.id == tagId }?.name ?: ""
+        _userMessage.value = str(R.string.library_tagged_files_msg, paths.size, tagName)
+    }
+
+    fun toggleFavoriteFile(path: String) {
+        val nowFavorite = favoritesStore.toggleFavoriteFile(path)
+        _userMessage.value = if (nowFavorite) {
+            str(R.string.favorites_added_msg)
+        } else {
+            str(R.string.favorites_removed_msg)
+        }
+    }
+
+    fun togglePinnedHubTool(tool: PdfOperationType) {
+        val changed = favoritesStore.togglePinnedTool(tool)
+        if (!changed) {
+            val isPinned = pinnedHubTools.value.contains(tool)
+            _userMessage.value = if (isPinned) {
+                str(R.string.hub_customize_min_reached, com.example.ui.util.FavoritesStore.MIN_PINNED_TOOLS)
+            } else {
+                str(R.string.hub_customize_max_reached, com.example.ui.util.FavoritesStore.MAX_PINNED_TOOLS)
+            }
+        }
+    }
+
+    fun resetPinnedHubTools() {
+        favoritesStore.resetPinnedTools()
+        _userMessage.value = str(R.string.hub_customize_reset_done)
+    }
+
+    private fun str(@androidx.annotation.StringRes resId: Int, vararg args: Any): String =
+        getApplication<Application>().getString(resId, *args)
 
     // Theme Mode State
     private val _themeMode = MutableStateFlow(
@@ -227,7 +392,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             updateTempFilesSize()
-            _userMessage.value = "Temporary files cleared successfully!"
+            _userMessage.value = str(R.string.vm_temp_files_cleared)
         }
     }
 
@@ -550,20 +715,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             repository.removeRecentFiles(paths)
             _selectedRecentPaths.value = emptySet()
             _isRecentMultiSelectMode.value = false
-            _userMessage.value = "Deleted ${paths.size} items from recent history"
+            _userMessage.value = str(R.string.vm_deleted_recent_items, paths.size)
         }
     }
 
     fun scanPdfEmbeddedImages(context: Context, uri: Uri) {
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Scanning PDF for embedded images..."
+            _processingMessage.value = str(R.string.vm_scanning_images)
             try {
                 val files = com.example.data.pdf.PdfBoxPreviewService.scanEmbeddedImagesWithPdfBox(context, uri)
                 _extractedImages.value = files
-                _userMessage.value = "Found ${files.size} images in document"
+                _userMessage.value = str(R.string.vm_found_images, files.size)
             } catch (e: Exception) {
-                _userMessage.value = "Error scanning images: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_operation_failed, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -573,13 +738,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun saveImageToGallery(context: Context, imageFile: File) {
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Saving image to Gallery..."
+            _processingMessage.value = str(R.string.vm_saving_image)
             try {
                 val savedUri = PdfEngine.saveImageToGallery(context, imageFile)
                 if (savedUri != null) {
-                    _userMessage.value = "Saved ${imageFile.name} to Gallery"
+                    _userMessage.value = str(R.string.vm_saved_to_gallery, imageFile.name)
                 } else {
-                    _userMessage.value = "Failed to save image to Gallery"
+                    _userMessage.value = str(R.string.vm_save_gallery_failed)
                 }
             } finally {
                 _isProcessing.value = false
@@ -616,16 +781,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val savedUri = PdfEngine.savePdfToDownloads(context, pdfFile)
             if (savedUri != null) {
-                _userMessage.value = "Saved ${pdfFile.name} to Downloads/PDFCraft"
+                _userMessage.value = str(R.string.vm_saved_to_downloads, pdfFile.name)
             } else {
-                _userMessage.value = "Could not save to Downloads folder"
+                _userMessage.value = str(R.string.vm_save_downloads_failed)
             }
         }
     }
 
     fun sharePdfFile(context: Context, pdfFile: File) {
         if (!pdfFile.exists()) {
-            _userMessage.value = "File no longer exists"
+            _userMessage.value = str(R.string.vm_file_not_found)
             return
         }
         try {
@@ -645,7 +810,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             context.startActivity(chooser)
         } catch (e: Exception) {
-            _userMessage.value = "Could not share file: ${e.localizedMessage}"
+            _userMessage.value = str(R.string.vm_share_failed, e.localizedMessage ?: "")
         }
     }
 
@@ -688,7 +853,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun bulkRenameProjects(projectIds: List<Long>, patternOrPrefix: String) {
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Renaming ${projectIds.size} files..."
+            _processingMessage.value = str(R.string.vm_bulk_renaming, projectIds.size)
             try {
                 val allProjects = historyState.value
                 val targetProjects = allProjects.filter { it.id in projectIds }
@@ -712,16 +877,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                         if (oldFile.exists()) {
                             val resultPath = repository.renameProjectFile(project.id, oldFilePath, newFileName)
-                            if (resultPath != null) count++
+                            if (resultPath != null) {
+                                libraryOrganizationStore.onFileRenamed(oldFilePath, resultPath)
+                                count++
+                            }
                         }
                     }
                     count
                 }
                 _selectedLibraryProjectIds.value = emptySet()
                 _isLibraryMultiSelectMode.value = false
-                _userMessage.value = "Successfully bulk-renamed $renamedCount PDF files"
+                _userMessage.value = str(R.string.vm_bulk_renamed_success, renamedCount)
             } catch (e: Exception) {
-                _userMessage.value = "Error during bulk rename: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_operation_failed, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -743,21 +911,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun removeRecentFile(filePath: String) {
         viewModelScope.launch {
             repository.removeRecentFile(filePath)
-            _userMessage.value = "Removed file from Recent list"
+            _userMessage.value = str(R.string.vm_removed_recent_file)
         }
     }
 
     fun clearRecentFiles() {
         viewModelScope.launch {
             repository.clearRecentFiles()
-            _userMessage.value = "Recent Files cleared"
+            _userMessage.value = str(R.string.vm_recent_cleared)
         }
     }
 
     fun deleteProjectWithFile(id: Long, filePath: String) {
         viewModelScope.launch {
             repository.deleteProjectWithFile(id, filePath, deleteFromDisk = true)
-            _userMessage.value = "PDF permanently deleted from storage"
+            favoritesStore.removeFavoriteFile(filePath)
+            libraryOrganizationStore.onFileDeleted(filePath)
+            _userMessage.value = str(R.string.vm_pdf_deleted)
         }
     }
 
@@ -765,9 +935,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val newPath = repository.renameProjectFile(id, oldFilePath, newName)
             if (newPath != null) {
-                _userMessage.value = "Renamed file to ${File(newPath).name}"
+                libraryOrganizationStore.onFileRenamed(oldFilePath, newPath)
+                _userMessage.value = str(R.string.vm_renamed_file, File(newPath).name)
             } else {
-                _userMessage.value = "Could not rename file. File might not exist."
+                _userMessage.value = str(R.string.vm_rename_failed)
             }
         }
     }
@@ -841,7 +1012,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun addPdfsToMerge(uris: List<Uri>) {
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Importing & rendering thumbnails..."
+            _processingMessage.value = str(R.string.vm_importing_thumbnails)
             try {
                 val newPages = mutableListOf<PdfPageSourceItem>()
                 val newThumbnails = _mergeThumbnails.value.toMutableMap()
@@ -906,9 +1077,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                 _mergePages.value = _mergePages.value + newPages
                 _mergeThumbnails.value = newThumbnails
-                _userMessage.value = "Added ${newPages.size} items to studio grid"
+                _userMessage.value = str(R.string.vm_added_items_studio, newPages.size)
             } catch (e: Exception) {
-                _userMessage.value = "Failed to import files: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_load_pdf, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -986,13 +1157,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun executeMerge() {
         val pages = _mergePages.value
         if (pages.isEmpty()) {
-            _userMessage.value = "Add at least one page to merge"
+            _userMessage.value = str(R.string.vm_select_at_least_one_page)
             return
         }
 
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Merging ${pages.size} pages locally..."
+            _processingMessage.value = str(R.string.vm_merging_pages, pages.size)
             try {
                 val totalOriginalBytes = withContext(Dispatchers.IO) {
                     pages.map { it.sourceUri }.distinct().sumOf { uri ->
@@ -1010,10 +1181,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 publishCompletedPdfOutput(
                     outputFile = outputFile,
                     operationName = "merge",
-                    summary = "Exported ${outputFile.name} (${PdfEngine.formatFileSize(outputFile.length())}) to Downloads/PDFCraft!"
+                    summary = str(R.string.vm_export_saved_summary, outputFile.name, PdfEngine.formatFileSize(outputFile.length()))
                 )
             } catch (e: Exception) {
-                _userMessage.value = "Merge error: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_operation_failed, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -1027,7 +1198,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun addPdfDocumentsForPdfBoxMerge(uris: List<Uri>) {
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Reading document headers..."
+            _processingMessage.value = str(R.string.vm_reading_pdf)
             try {
                 val newDocs = mutableListOf<PdfDocumentInfo>()
                 for (uri in uris) {
@@ -1045,9 +1216,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
                 _selectedPdfDocuments.value = _selectedPdfDocuments.value + newDocs
-                _userMessage.value = "Added ${newDocs.size} document(s) for PDFBox merge"
+                _userMessage.value = str(R.string.vm_added_docs_merge, newDocs.size)
             } catch (e: Exception) {
-                _userMessage.value = "Error reading files: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_load_pdf, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -1074,13 +1245,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun executePdfBoxMerge(customOutputName: String? = null) {
         val docs = _selectedPdfDocuments.value
         if (docs.isEmpty()) {
-            _userMessage.value = "Please select at least one PDF file to merge"
+            _userMessage.value = str(R.string.vm_select_pdf_first)
             return
         }
 
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Merging ${docs.size} files with PDFBox Engine..."
+            _processingMessage.value = str(R.string.vm_merging_files, docs.size)
             try {
                 val uris = docs.map { it.uri }
                 val name = customOutputName?.takeIf { it.isNotBlank() } ?: _mergeOutputName.value
@@ -1096,10 +1267,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 publishCompletedPdfOutput(
                     outputFile = outputFile,
                     operationName = "merge_pdfbox",
-                    summary = "Merged ${outputFile.name} (${PdfEngine.formatFileSize(outputFile.length())}) to Downloads/PDFCraft!"
+                    summary = str(R.string.vm_export_saved_summary, outputFile.name, PdfEngine.formatFileSize(outputFile.length()))
                 )
             } catch (e: Exception) {
-                _userMessage.value = "PDFBox Merge Error: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_operation_failed, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -1138,7 +1309,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun loadPdfForSplit(uri: Uri) {
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Reading document pages..."
+            _processingMessage.value = str(R.string.vm_reading_pdf)
             try {
                 val file = PdfEngine.convertAnyFileToPdf(getApplication(), uri)
                 _splitSourceUri.value = Uri.fromFile(file)
@@ -1194,7 +1365,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _splitThumbnails.value = thumbnails
                 recordRecentFileAccess(file, count)
             } catch (e: Exception) {
-                _userMessage.value = "Could not load PDF: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_load_pdf, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -1318,7 +1489,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun executeSplit() {
         val uri = _splitSourceUri.value ?: run {
-            _userMessage.value = "Please select a PDF document first"
+            _userMessage.value = str(R.string.vm_select_pdf_first)
             return
         }
         val file = _splitSourceFile.value ?: return
@@ -1327,13 +1498,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             .sorted()
 
         if (selected.isEmpty()) {
-            _userMessage.value = "Select at least one page to split"
+            _userMessage.value = str(R.string.vm_select_at_least_one_page)
             return
         }
 
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Splitting selected ${selected.size} pages..."
+            _processingMessage.value = str(R.string.vm_splitting_pages, selected.size)
             try {
                 val rotations = _splitPageRotations.value
                 if (_splitMode.value == SplitMode.COMBINE_SELECTED) {
@@ -1349,7 +1520,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     publishCompletedPdfOutput(
                         outputFile = outputFile,
                         operationName = "split",
-                        summary = "Created ${outputFile.name} (${PdfEngine.formatFileSize(outputFile.length())}) in Downloads/PDFCraft!"
+                        summary = str(R.string.vm_export_saved_summary, outputFile.name, PdfEngine.formatFileSize(outputFile.length()))
                     )
                 } else {
                     val baseOutputName = "Split_${file.nameWithoutExtension}"
@@ -1363,7 +1534,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     )
                     outputFiles.forEach { PdfEngine.savePdfToDownloads(getApplication(), it) }
                     val firstOut = outputFiles.firstOrNull()
-                    val summary = "Created ${outputFiles.size} separate PDF files in Downloads/PDFCraft!"
+                    val summary = str(R.string.vm_split_separate_summary, outputFiles.size)
                     if (firstOut != null) {
                         _lastCompletedOutputFile.value = firstOut
                         _lastCompletedOperationSummary.value = summary
@@ -1373,7 +1544,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     onPdfOperationCompleted("split", deferPrompt = firstOut != null)
                 }
             } catch (e: Exception) {
-                _userMessage.value = "Split failed: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_operation_failed, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -1394,7 +1565,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun addBatchCompressUris(uris: List<Uri>) {
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Analyzing selected files..."
+            _processingMessage.value = str(R.string.vm_analyzing_pdf)
             try {
                 val current = _batchCompressList.value.toMutableList()
                 for (uri in uris) {
@@ -1415,7 +1586,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _batchCompressList.value = current
             } catch (e: Exception) {
                 FirebaseConfigManager.recordException(e)
-                _userMessage.value = "Error adding files: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_load_pdf, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -1437,7 +1608,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun executeBatchCompress() {
         val items = _batchCompressList.value
         if (items.isEmpty()) {
-            _userMessage.value = "Please select at least one PDF file to batch compress"
+            _userMessage.value = str(R.string.vm_select_pdf_first)
             return
         }
 
@@ -1451,7 +1622,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val preset = _compressSelectedPreset.value
                 var lastOutputFile: File? = null
                 for ((index, item) in items.withIndex()) {
-                    _processingMessage.value = "Compressing ${index + 1}/${items.size}: ${item.file.name}"
+                    _processingMessage.value = str(R.string.vm_compressing_file, index + 1, items.size, item.file.name)
                     try {
                         val outputName = "BatchCompressed_${index + 1}_${item.file.nameWithoutExtension}.pdf"
                         val outputFile = repository.compressPdf(
@@ -1475,7 +1646,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (successCount > 0) {
                     val totalSaved = (totalOriginalBytes - totalCompressedBytes).coerceAtLeast(0)
                     val savedFormatted = PdfEngine.formatFileSize(totalSaved)
-                    val summary = "Batch compressed $successCount/${items.size} PDFs (saved $savedFormatted) • Saved to Downloads/PDFCraft"
+                    val summary = str(R.string.vm_batch_compress_summary, successCount, items.size, savedFormatted)
                     _lastCompletedOutputFile.value = lastOutputFile
                     _lastCompletedOperationSummary.value = summary
                     if (lastOutputFile == null) {
@@ -1483,11 +1654,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     onPdfOperationCompleted("batch_compress", deferPrompt = lastOutputFile != null)
                 } else {
-                    _userMessage.value = "Batch compression could not process the selected files."
+                    _userMessage.value = str(R.string.vm_batch_compress_none)
                 }
             } catch (e: Exception) {
                 FirebaseConfigManager.recordException(e)
-                _userMessage.value = "Batch compression error: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_operation_failed, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -1517,7 +1688,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun loadPdfForCompress(uri: Uri) {
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Analyzing document structure..."
+            _processingMessage.value = str(R.string.vm_analyzing_pdf)
             try {
                 val file = PdfEngine.convertAnyFileToPdf(getApplication(), uri)
                 _compressSourceUri.value = Uri.fromFile(file)
@@ -1529,7 +1700,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                 _extractedImages.value = emptyList()
             } catch (e: Exception) {
-                _userMessage.value = "Could not load document: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_load_pdf, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -1538,14 +1709,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun executeCompress() {
         val uri = _compressSourceUri.value ?: run {
-            _userMessage.value = "Select a PDF file to compress"
+            _userMessage.value = str(R.string.vm_select_pdf_first)
             return
         }
         val file = _compressSourceFile.value ?: return
 
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Optimizing page streams locally..."
+            _processingMessage.value = str(R.string.vm_optimizing_pdf)
             try {
                 val preset = _compressSelectedPreset.value
                 val outputName = "Compressed_${file.nameWithoutExtension}_${preset.title.replace(" ", "_")}.pdf"
@@ -1560,9 +1731,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val savedBytes = (file.length() - outputFile.length()).coerceAtLeast(0L)
                 val percentSaved = if (file.length() > 0) ((savedBytes.toDouble() / file.length()) * 100).toInt() else 0
                 val summaryMsg = if (percentSaved > 0) {
-                    "Compressed from ${PdfEngine.formatFileSize(file.length())} to ${PdfEngine.formatFileSize(outputFile.length())} ($percentSaved% smaller)!"
+                    str(R.string.vm_compress_saved_summary, PdfEngine.formatFileSize(file.length()), PdfEngine.formatFileSize(outputFile.length()), percentSaved)
                 } else {
-                    "Saved ${outputFile.name} (${PdfEngine.formatFileSize(outputFile.length())}) — file is already compact!"
+                    str(R.string.vm_compress_already_compact, outputFile.name, PdfEngine.formatFileSize(outputFile.length()))
                 }
 
                 publishCompletedPdfOutput(
@@ -1571,7 +1742,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     summary = summaryMsg
                 )
             } catch (e: Exception) {
-                _userMessage.value = "Compression failed: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_operation_failed, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -1580,7 +1751,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun executeExtractImages(format: String = "PNG") {
         val uri = _compressSourceUri.value ?: run {
-            _userMessage.value = "Select a PDF document first"
+            _userMessage.value = str(R.string.vm_select_pdf_first)
             return
         }
         val file = _compressSourceFile.value ?: return
@@ -1588,7 +1759,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Extracting high-res $format page images..."
+            _processingMessage.value = str(R.string.vm_extracting_images, format)
             try {
                 val indices = (0 until count).toList()
                 val images = repository.extractImages(
@@ -1599,9 +1770,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     originalSizeBytes = file.length()
                 )
                 _extractedImages.value = images
-                _userMessage.value = "Extracted ${images.size} $format images to exports folder!"
+                _userMessage.value = str(R.string.vm_extracted_images_summary, images.size, format)
             } catch (e: Exception) {
-                _userMessage.value = "Extraction failed: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_operation_failed, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -1618,14 +1789,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteProject(id: Long) {
         viewModelScope.launch {
             repository.deleteProject(id)
-            _userMessage.value = "Project record deleted"
+            _userMessage.value = str(R.string.vm_project_deleted)
         }
     }
 
     fun clearAllHistory() {
         viewModelScope.launch {
             repository.clearHistory()
-            _userMessage.value = "History cleared"
+            _userMessage.value = str(R.string.vm_history_cleared)
         }
     }
 
@@ -1661,7 +1832,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _docInfoSourceFile.value = file
                 loadDocInfoForFile(file)
             } catch (e: Exception) {
-                _userMessage.value = "Could not extract document info: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_load_pdf, e.localizedMessage ?: "")
                 _isLoadingDocInfo.value = false
             }
         }
@@ -1690,7 +1861,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 _docInfoThumbnail.value = bmp
             } catch (e: Exception) {
-                _userMessage.value = "Failed to parse document: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_load_pdf, e.localizedMessage ?: "")
             } finally {
                 _isLoadingDocInfo.value = false
             }
@@ -1707,7 +1878,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (file.exists()) {
             openDocumentInfoScreen(file)
         } else {
-            _userMessage.value = "File no longer exists on local storage"
+            _userMessage.value = str(R.string.vm_file_not_found)
         }
     }
 
@@ -1721,7 +1892,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun inspectFileMetadata(filePath: String) {
         val file = File(filePath)
         if (!file.exists()) {
-            _userMessage.value = "File no longer exists on local storage"
+            _userMessage.value = str(R.string.vm_file_not_found)
             return
         }
         viewModelScope.launch {
@@ -1744,7 +1915,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _activeViewerFile.value = file
             recordRecentFileAccess(file)
         } else {
-            _userMessage.value = "File no longer exists on local storage"
+            _userMessage.value = str(R.string.vm_file_not_found)
         }
     }
 
@@ -1759,7 +1930,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     openInViewer(localFile.absolutePath)
                 }
             } catch (e: Exception) {
-                _userMessage.value = "Could not open PDF: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_load_pdf, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -1775,12 +1946,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             PdfOperationType.DOCUMENT_INFO -> loadPdfForDocInfo(file)
             PdfOperationType.METADATA -> loadPdfForMetadata(uri)
             PdfOperationType.SIGN -> loadPdfForSign(uri)
+            PdfOperationType.FILL_FORM -> loadPdfForFillForm(uri)
+            PdfOperationType.REDACT -> loadPdfForRedact(uri)
+            PdfOperationType.CROP -> loadPdfForCrop(uri)
+            PdfOperationType.ORGANIZE_PAGES -> pageOrganizerController.loadPdf(uri)
+            PdfOperationType.MARKUP -> markupController.loadPdf(uri)
             PdfOperationType.COMPRESS -> loadPdfForCompress(uri)
             PdfOperationType.ROTATE -> loadPdfForRotate(uri)
             PdfOperationType.PDF_TO_TEXT -> loadPdfForTextExtraction(uri)
             PdfOperationType.SPLIT -> loadPdfForSplit(uri)
             PdfOperationType.WATERMARK -> loadPdfForWatermark(uri)
             PdfOperationType.ENCRYPT -> loadPdfForEncrypt(uri)
+            PdfOperationType.UNLOCK -> loadPdfForUnlock(uri)
             else -> {}
         }
     }
@@ -1789,96 +1966,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _activeViewerFile.value = null
     }
 
-    // --- ENCRYPT TAB STATE ---
-    private val _encryptSourceUri = MutableStateFlow<Uri?>(null)
-    val encryptSourceUri: StateFlow<Uri?> = _encryptSourceUri.asStateFlow()
+    // --- ENCRYPT & UNLOCK STATE (DELEGATED TO SecurityToolsController) ---
+    val encryptSourceUri: StateFlow<Uri?> get() = securityToolsController.encryptSourceUri
+    val encryptSourceFile: StateFlow<File?> get() = securityToolsController.encryptSourceFile
+    val encryptPageCount: StateFlow<Int> get() = securityToolsController.encryptPageCount
+    val encryptUserPassword: StateFlow<String> get() = securityToolsController.encryptUserPassword
+    val encryptOwnerPassword: StateFlow<String> get() = securityToolsController.encryptOwnerPassword
+    val encryptOutputName: StateFlow<String> get() = securityToolsController.encryptOutputName
 
-    private val _encryptSourceFile = MutableStateFlow<File?>(null)
-    val encryptSourceFile: StateFlow<File?> = _encryptSourceFile.asStateFlow()
+    fun setEncryptUserPassword(pw: String) = securityToolsController.setEncryptUserPassword(pw)
+    fun setEncryptOwnerPassword(pw: String) = securityToolsController.setEncryptOwnerPassword(pw)
+    fun setEncryptOutputName(name: String) = securityToolsController.setEncryptOutputName(name)
+    fun loadPdfForEncrypt(uri: Uri) = securityToolsController.loadPdfForEncrypt(uri)
+    fun executeEncrypt() = securityToolsController.executeEncrypt()
 
-    private val _encryptPageCount = MutableStateFlow(0)
-    val encryptPageCount: StateFlow<Int> = _encryptPageCount.asStateFlow()
+    val unlockSourceUri: StateFlow<Uri?> get() = securityToolsController.unlockSourceUri
+    val unlockSourceFile: StateFlow<File?> get() = securityToolsController.unlockSourceFile
+    val unlockPageCount: StateFlow<Int> get() = securityToolsController.unlockPageCount
+    val unlockLockStatus: StateFlow<PdfEngine.PdfLockStatus> get() = securityToolsController.unlockLockStatus
+    val unlockPassword: StateFlow<String> get() = securityToolsController.unlockPassword
+    val unlockPasswordError: StateFlow<Boolean> get() = securityToolsController.unlockPasswordError
+    val unlockOutputName: StateFlow<String> get() = securityToolsController.unlockOutputName
 
-    private val _encryptUserPassword = MutableStateFlow("")
-    val encryptUserPassword: StateFlow<String> = _encryptUserPassword.asStateFlow()
-
-    private val _encryptOwnerPassword = MutableStateFlow("")
-    val encryptOwnerPassword: StateFlow<String> = _encryptOwnerPassword.asStateFlow()
-
-    private val _encryptOutputName = MutableStateFlow("PDFCraft_Secure.pdf")
-    val encryptOutputName: StateFlow<String> = _encryptOutputName.asStateFlow()
-
-    fun setEncryptUserPassword(pw: String) {
-        _encryptUserPassword.value = pw
-    }
-
-    fun setEncryptOwnerPassword(pw: String) {
-        _encryptOwnerPassword.value = pw
-    }
-
-    fun setEncryptOutputName(name: String) {
-        _encryptOutputName.value = name
-    }
-
-    fun loadPdfForEncrypt(uri: Uri) {
-        viewModelScope.launch {
-            _isProcessing.value = true
-            _processingMessage.value = "Loading PDF for encryption..."
-            try {
-                val file = PdfEngine.convertAnyFileToPdf(getApplication(), uri)
-                _encryptSourceUri.value = Uri.fromFile(file)
-                _encryptSourceFile.value = file
-
-                val pageCount = readPageCountSafely(file)
-                _encryptPageCount.value = pageCount
-                recordRecentFileAccess(file, pageCount)
-
-                _encryptOutputName.value = "Secure_${file.name}"
-            } catch (e: Exception) {
-                _userMessage.value = "Could not load PDF: ${e.localizedMessage}"
-            } finally {
-                _isProcessing.value = false
-            }
-        }
-    }
-
-    fun executeEncrypt() {
-        val uri = _encryptSourceUri.value ?: run {
-            _userMessage.value = "Please select a PDF file to encrypt"
-            return
-        }
-        val file = _encryptSourceFile.value ?: return
-        val userPw = _encryptUserPassword.value
-        if (userPw.isBlank()) {
-            _userMessage.value = "Please enter an open password"
-            return
-        }
-        val ownerPw = _encryptOwnerPassword.value.takeIf { it.isNotBlank() } ?: (userPw + "_owner")
-
-        viewModelScope.launch {
-            _isProcessing.value = true
-            _processingMessage.value = "Encrypting PDF with 128-bit AES protection..."
-            try {
-                val outputFile = repository.encryptPdf(
-                    context = getApplication(),
-                    sourceUri = uri,
-                    userPassword = userPw,
-                    ownerPassword = ownerPw,
-                    outputName = _encryptOutputName.value,
-                    originalSizeBytes = file.length()
-                )
-                publishCompletedPdfOutput(
-                    outputFile = outputFile,
-                    operationName = "encrypt",
-                    summary = "Encrypted & saved ${outputFile.name} (${PdfEngine.formatFileSize(outputFile.length())}) to Downloads/PDFCraft!"
-                )
-            } catch (e: Exception) {
-                _userMessage.value = "Encryption failed: ${e.localizedMessage}"
-            } finally {
-                _isProcessing.value = false
-            }
-        }
-    }
+    fun setUnlockPassword(pw: String) = securityToolsController.setUnlockPassword(pw)
+    fun setUnlockOutputName(name: String) = securityToolsController.setUnlockOutputName(name)
+    fun loadPdfForUnlock(uri: Uri) = securityToolsController.loadPdfForUnlock(uri)
+    fun executeUnlock() = securityToolsController.executeUnlock()
 
     // --- WATERMARK TAB STATE ---
     private val _watermarkSourceUri = MutableStateFlow<Uri?>(null)
@@ -2014,7 +2127,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun loadPdfForWatermark(uri: Uri) {
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Loading PDF for watermarking..."
+            _processingMessage.value = str(R.string.vm_reading_pdf)
             try {
                 val file = PdfEngine.convertAnyFileToPdf(getApplication(), uri)
                 _watermarkSourceUri.value = Uri.fromFile(file)
@@ -2027,7 +2140,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _watermarkOutputName.value = "Watermarked_${file.name}"
                 triggerWatermarkPreviewUpdate()
             } catch (e: Exception) {
-                _userMessage.value = "Could not load PDF: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_load_pdf, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -2041,7 +2154,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Applying watermark to PDF pages..."
+            _processingMessage.value = str(R.string.vm_applying_watermark)
             try {
                 val outputFile = repository.watermarkPdf(
                     context = getApplication(),
@@ -2053,10 +2166,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 publishCompletedPdfOutput(
                     outputFile = outputFile,
                     operationName = "watermark",
-                    summary = "Watermarked ${outputFile.name} (${PdfEngine.formatFileSize(outputFile.length())}) in Downloads/PDFCraft!"
+                    summary = str(R.string.vm_export_saved_summary, outputFile.name, PdfEngine.formatFileSize(outputFile.length()))
                 )
             } catch (e: Exception) {
-                _userMessage.value = "Watermark failed: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_operation_failed, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -2082,6 +2195,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _signOutputName = MutableStateFlow("PDFCraft_Signed.pdf")
     val signOutputName: StateFlow<String> = _signOutputName.asStateFlow()
 
+    private val _signPageIndex = MutableStateFlow(0)
+    val signPageIndex: StateFlow<Int> = _signPageIndex.asStateFlow()
+
+    private val _signNormalizedX = MutableStateFlow(0.72f)
+    val signNormalizedX: StateFlow<Float> = _signNormalizedX.asStateFlow()
+
+    private val _signNormalizedY = MutableStateFlow(0.84f)
+    val signNormalizedY: StateFlow<Float> = _signNormalizedY.asStateFlow()
+
+    private val _signWidthFraction = MutableStateFlow(0.34f)
+    val signWidthFraction: StateFlow<Float> = _signWidthFraction.asStateFlow()
+
+    private val _signSignatureBitmap = MutableStateFlow<Bitmap?>(null)
+    val signSignatureBitmap: StateFlow<Bitmap?> = _signSignatureBitmap.asStateFlow()
+
+    private val _signIncludeStamp = MutableStateFlow(true)
+    val signIncludeStamp: StateFlow<Boolean> = _signIncludeStamp.asStateFlow()
+
+    private val _signIncludeDate = MutableStateFlow(true)
+    val signIncludeDate: StateFlow<Boolean> = _signIncludeDate.asStateFlow()
+
+    private val _savedSignatureFiles = MutableStateFlow<List<File>>(signatureStore.listSavedSignatures())
+    val savedSignatureFiles: StateFlow<List<File>> = _savedSignatureFiles.asStateFlow()
+
     fun setSignerName(name: String) {
         _signerName.value = name
     }
@@ -2094,10 +2231,59 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _signOutputName.value = name
     }
 
+    fun setSignTargetPage(pageIndex: Int) {
+        val maxIdx = (_signPageCount.value - 1).coerceAtLeast(0)
+        _signPageIndex.value = pageIndex.coerceIn(0, maxIdx)
+    }
+
+    fun setSignPlacement(normalizedX: Float, normalizedY: Float) {
+        _signNormalizedX.value = normalizedX.coerceIn(0.10f, 0.90f)
+        _signNormalizedY.value = normalizedY.coerceIn(0.08f, 0.92f)
+    }
+
+    fun setSignWidthFraction(fraction: Float) {
+        _signWidthFraction.value = fraction.coerceIn(0.18f, 0.60f)
+    }
+
+    fun setSignSignatureBitmap(bitmap: Bitmap?) {
+        _signSignatureBitmap.value = bitmap
+    }
+
+    fun setSignIncludeStamp(include: Boolean) {
+        _signIncludeStamp.value = include
+    }
+
+    fun setSignIncludeDate(include: Boolean) {
+        _signIncludeDate.value = include
+    }
+
+    fun saveDrawnSignatureToLibrary(bitmap: Bitmap) {
+        viewModelScope.launch(Dispatchers.IO) {
+            signatureStore.saveSignature(bitmap)
+            _savedSignatureFiles.value = signatureStore.listSavedSignatures()
+        }
+    }
+
+    fun selectSavedSignature(file: File) {
+        viewModelScope.launch {
+            val loaded = withContext(Dispatchers.IO) { signatureStore.loadSignatureBitmap(file) }
+            if (loaded != null) {
+                _signSignatureBitmap.value = loaded
+            }
+        }
+    }
+
+    fun deleteSavedSignature(file: File) {
+        viewModelScope.launch(Dispatchers.IO) {
+            signatureStore.deleteSignature(file)
+            _savedSignatureFiles.value = signatureStore.listSavedSignatures()
+        }
+    }
+
     fun loadPdfForSign(uri: Uri) {
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Loading PDF for digital signature..."
+            _processingMessage.value = str(R.string.vm_reading_pdf)
             try {
                 val file = PdfEngine.convertAnyFileToPdf(getApplication(), uri)
                 _signSourceUri.value = Uri.fromFile(file)
@@ -2105,11 +2291,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                 val pageCount = readPageCountSafely(file)
                 _signPageCount.value = pageCount
+                _signPageIndex.value = (pageCount - 1).coerceAtLeast(0)
                 recordRecentFileAccess(file, pageCount)
 
                 _signOutputName.value = "Signed_${file.name}"
             } catch (e: Exception) {
-                _userMessage.value = "Could not load PDF: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_load_pdf, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -2121,32 +2308,189 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val file = _signSourceFile.value ?: return
         val name = _signerName.value
         val reason = _signReason.value
+        val drawnBitmap = _signSignatureBitmap.value
 
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Applying digital signature block..."
+            _processingMessage.value = str(R.string.vm_applying_signature, _signPageIndex.value + 1)
             try {
+                val options = com.example.data.pdf.SignOptions(
+                    signerName = name,
+                    reason = reason,
+                    pageIndex = _signPageIndex.value,
+                    normalizedCenterX = _signNormalizedX.value,
+                    normalizedCenterY = _signNormalizedY.value,
+                    widthFraction = _signWidthFraction.value,
+                    signatureBitmap = drawnBitmap,
+                    includeSignerStamp = _signIncludeStamp.value,
+                    includeDate = _signIncludeDate.value
+                )
                 val outputFile = repository.signPdf(
                     context = getApplication(),
                     sourceUri = uri,
-                    signerName = name,
-                    reason = reason,
+                    options = options,
                     outputName = _signOutputName.value,
                     originalSizeBytes = file.length()
                 )
                 publishCompletedPdfOutput(
                     outputFile = outputFile,
                     operationName = "sign",
-                    summary = "Signed ${outputFile.name} (${PdfEngine.formatFileSize(outputFile.length())}) in Downloads/PDFCraft!"
+                    summary = str(R.string.vm_export_saved_summary, outputFile.name, PdfEngine.formatFileSize(outputFile.length()))
                 )
                 FirebaseConfigManager.logAnalyticsEvent("pdf_sign_success", emptyMap())
             } catch (e: Exception) {
-                _userMessage.value = "Signature failed: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_operation_failed, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
         }
     }
+
+    // --- PDF FORM FILLING & TEXT ANNOTATIONS STATE ---
+    private val _fillFormSourceUri = MutableStateFlow<Uri?>(null)
+    val fillFormSourceUri: StateFlow<Uri?> = _fillFormSourceUri.asStateFlow()
+
+    private val _fillFormSourceFile = MutableStateFlow<File?>(null)
+    val fillFormSourceFile: StateFlow<File?> = _fillFormSourceFile.asStateFlow()
+
+    private val _fillFormPageCount = MutableStateFlow(0)
+    val fillFormPageCount: StateFlow<Int> = _fillFormPageCount.asStateFlow()
+
+    private val _fillFormAnnotations = MutableStateFlow<List<com.example.data.pdf.PdfFormAnnotation>>(emptyList())
+    val fillFormAnnotations: StateFlow<List<com.example.data.pdf.PdfFormAnnotation>> = _fillFormAnnotations.asStateFlow()
+
+    private val _fillFormOutputName = MutableStateFlow("PDFCraft_Filled.pdf")
+    val fillFormOutputName: StateFlow<String> = _fillFormOutputName.asStateFlow()
+
+    fun setFillFormOutputName(name: String) {
+        _fillFormOutputName.value = name
+    }
+
+    fun addFormAnnotation(annotation: com.example.data.pdf.PdfFormAnnotation) {
+        _fillFormAnnotations.value = _fillFormAnnotations.value + annotation
+    }
+
+    fun updateFormAnnotation(updated: com.example.data.pdf.PdfFormAnnotation) {
+        _fillFormAnnotations.value = _fillFormAnnotations.value.map {
+            if (it.id == updated.id) updated else it
+        }
+    }
+
+    fun removeFormAnnotation(id: String) {
+        _fillFormAnnotations.value = _fillFormAnnotations.value.filterNot { it.id == id }
+    }
+
+    fun clearFormAnnotations() {
+        _fillFormAnnotations.value = emptyList()
+    }
+
+    fun loadPdfForFillForm(uri: Uri) {
+        viewModelScope.launch {
+            _isProcessing.value = true
+            _processingMessage.value = str(R.string.vm_reading_pdf)
+            try {
+                val file = PdfEngine.convertAnyFileToPdf(getApplication(), uri)
+                _fillFormSourceUri.value = Uri.fromFile(file)
+                _fillFormSourceFile.value = file
+
+                val pageCount = readPageCountSafely(file)
+                _fillFormPageCount.value = pageCount
+                _fillFormAnnotations.value = emptyList()
+                recordRecentFileAccess(file, pageCount)
+
+                val baseName = file.nameWithoutExtension.ifBlank { "Document" }
+                _fillFormOutputName.value = "${baseName}_Filled.pdf"
+            } catch (e: Exception) {
+                _userMessage.value = str(R.string.vm_error_load_pdf, e.localizedMessage ?: "")
+            } finally {
+                _isProcessing.value = false
+            }
+        }
+    }
+
+    fun executeFillForm() {
+        val uri = _fillFormSourceUri.value ?: run {
+            _userMessage.value = str(R.string.vm_select_pdf_first)
+            return
+        }
+        val file = _fillFormSourceFile.value ?: return
+        val annotations = _fillFormAnnotations.value
+        if (annotations.isEmpty()) {
+            _userMessage.value = str(R.string.vm_add_annotation_first)
+            return
+        }
+
+        viewModelScope.launch {
+            _isProcessing.value = true
+            _processingMessage.value = str(R.string.vm_applying_annotations, annotations.size)
+            try {
+                val outputFile = repository.applyFormAnnotations(
+                    context = getApplication(),
+                    sourceUri = uri,
+                    annotations = annotations,
+                    outputName = _fillFormOutputName.value,
+                    originalSizeBytes = file.length()
+                )
+                publishCompletedPdfOutput(
+                    outputFile = outputFile,
+                    operationName = "fill_form",
+                    summary = str(R.string.vm_export_saved_summary, outputFile.name, PdfEngine.formatFileSize(outputFile.length()))
+                )
+                FirebaseConfigManager.logAnalyticsEvent("pdf_fill_form_success", mapOf("annotations" to annotations.size))
+            } catch (e: Exception) {
+                _userMessage.value = str(R.string.vm_error_operation_failed, e.localizedMessage ?: "")
+            } finally {
+                _isProcessing.value = false
+            }
+        }
+    }
+
+    // --- PRIVACY REDACT & VISUAL CROP STATE (DELEGATED TO RedactCropController) ---
+    val redactSourceUri: StateFlow<Uri?> get() = redactCropController.redactSourceUri
+    val redactSourceFile: StateFlow<File?> get() = redactCropController.redactSourceFile
+    val redactPageCount: StateFlow<Int> get() = redactCropController.redactPageCount
+    val redactBoxes: StateFlow<List<com.example.data.pdf.PdfRedactionBox>> get() = redactCropController.redactBoxes
+    val redactOutputName: StateFlow<String> get() = redactCropController.redactOutputName
+
+    fun setRedactOutputName(name: String) = redactCropController.setRedactOutputName(name)
+    fun addRedactionBox(box: com.example.data.pdf.PdfRedactionBox) = redactCropController.addRedactionBox(box)
+    fun updateRedactionBox(updated: com.example.data.pdf.PdfRedactionBox) = redactCropController.updateRedactionBox(updated)
+    fun removeRedactionBox(id: String) = redactCropController.removeRedactionBox(id)
+    fun clearRedactionBoxes() = redactCropController.clearRedactionBoxes()
+    fun loadPdfForRedact(uri: Uri) = redactCropController.loadPdfForRedact(uri)
+    fun executeRedact() = redactCropController.executeRedact()
+
+    val cropSourceUri: StateFlow<Uri?> get() = redactCropController.cropSourceUri
+    val cropSourceFile: StateFlow<File?> get() = redactCropController.cropSourceFile
+    val cropPageCount: StateFlow<Int> get() = redactCropController.cropPageCount
+    val cropMargins: StateFlow<com.example.data.pdf.PdfCropMargins> get() = redactCropController.cropMargins
+    val cropApplyToAllPages: StateFlow<Boolean> get() = redactCropController.cropApplyToAllPages
+    val cropOutputName: StateFlow<String> get() = redactCropController.cropOutputName
+
+    fun updateCropMargins(margins: com.example.data.pdf.PdfCropMargins) = redactCropController.updateCropMargins(margins)
+    fun setCropApplyToAllPages(allPages: Boolean) = redactCropController.setCropApplyToAllPages(allPages)
+    fun setCropOutputName(name: String) = redactCropController.setCropOutputName(name)
+    fun loadPdfForCrop(uri: Uri) = redactCropController.loadPdfForCrop(uri)
+    fun executeCrop(currentPageIndex: Int) = redactCropController.executeCrop(currentPageIndex)
+
+    // --- FREEHAND DRAW, HIGHLIGHT & MARKUP STATE (DELEGATED TO MarkupController) ---
+    val markupSourceUri: StateFlow<Uri?> get() = markupController.sourceUri
+    val markupSourceFile: StateFlow<File?> get() = markupController.sourceFile
+    val markupPageCount: StateFlow<Int> get() = markupController.pageCount
+    val markupStrokes: StateFlow<List<com.example.data.pdf.MarkupStroke>> get() = markupController.strokes
+    val markupActiveTool: StateFlow<com.example.data.pdf.MarkupTool> get() = markupController.activeTool
+    val markupOutputName: StateFlow<String> get() = markupController.outputName
+    val markupCanUndo: StateFlow<Boolean> get() = markupController.canUndo
+    val markupCanRedo: StateFlow<Boolean> get() = markupController.canRedo
+
+    fun setMarkupActiveTool(tool: com.example.data.pdf.MarkupTool) = markupController.setActiveMarkupTool(tool)
+    fun setMarkupOutputName(name: String) = markupController.setOutputName(name)
+    fun addMarkupStroke(stroke: com.example.data.pdf.MarkupStroke) = markupController.addStroke(stroke)
+    fun undoMarkup() = markupController.undo()
+    fun redoMarkup() = markupController.redo()
+    fun clearMarkupPage(pageIndex: Int) = markupController.clearPage(pageIndex)
+    fun loadPdfForMarkup(uri: Uri) = markupController.loadPdf(uri)
+    fun executeMarkup() = markupController.executeMarkup()
 
     // --- METADATA EDITING STATE & FUNCTIONS ---
     private val _metadataSourceUri = MutableStateFlow<Uri?>(null)
@@ -2197,7 +2541,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun loadPdfForMetadata(uri: Uri) {
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Reading document metadata..."
+            _processingMessage.value = str(R.string.vm_reading_pdf)
             try {
                 val file = PdfEngine.convertAnyFileToPdf(getApplication(), uri)
                 val localUri = Uri.fromFile(file)
@@ -2220,7 +2564,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                 _metadataOutputName.value = "Updated_${file.name}"
             } catch (e: Exception) {
-                _userMessage.value = "Could not load PDF metadata: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_load_pdf, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -2250,7 +2594,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Saving updated metadata..."
+            _processingMessage.value = str(R.string.vm_saving_metadata)
             try {
                 val outputFile = repository.updatePdfMetadata(
                     context = getApplication(),
@@ -2262,11 +2606,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 publishCompletedPdfOutput(
                     outputFile = outputFile,
                     operationName = "metadata_update",
-                    summary = "Updated metadata in ${outputFile.name} (saved to Downloads/PDFCraft)!"
+                    summary = str(R.string.vm_export_saved_summary, outputFile.name, PdfEngine.formatFileSize(outputFile.length()))
                 )
                 FirebaseConfigManager.logAnalyticsEvent("pdf_metadata_update_success", emptyMap())
             } catch (e: Exception) {
-                _userMessage.value = "Metadata update failed: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_operation_failed, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -2300,7 +2644,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun loadPdfForRotate(uri: Uri) {
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Analyzing document for page rotation..."
+            _processingMessage.value = str(R.string.vm_analyzing_pdf)
             try {
                 val file = PdfEngine.convertAnyFileToPdf(getApplication(), uri)
                 val localUri = Uri.fromFile(file)
@@ -2315,7 +2659,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                 recordRecentFileAccess(file, info.pageCount)
             } catch (e: Exception) {
-                _userMessage.value = "Could not load document for rotation: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_load_pdf, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -2372,7 +2716,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             currentDeleted.remove(pageIndex)
         } else {
             if (currentDeleted.size >= total - 1) {
-                _userMessage.value = "At least 1 page must remain in the PDF document."
+                _userMessage.value = str(R.string.vm_min_one_page_remain)
                 return
             }
             currentDeleted.add(pageIndex)
@@ -2392,7 +2736,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val keepPage = (0 until total).firstOrNull { ! _rotateDeletedPages.value.contains(it) } ?: 0
             _rotateDeletedPages.value = combined - keepPage
             _rotateSelectedPages.value = setOf(keepPage)
-            _userMessage.value = "Kept 1 page so the PDF remains valid."
+            _userMessage.value = str(R.string.vm_kept_one_page)
         } else {
             _rotateDeletedPages.value = combined
             _rotateSelectedPages.value = emptySet()
@@ -2411,13 +2755,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val hasRotation = rotations.any { it.value % 360 != 0 }
 
         if (!hasRotation && deleted.isEmpty()) {
-            _userMessage.value = "No page rotation or deletion changes specified."
+            _userMessage.value = str(R.string.vm_no_rotation_changes)
             return
         }
 
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Applying page rotations & deletions and saving file..."
+            _processingMessage.value = str(R.string.vm_applying_rotations)
             try {
                 val outputFile = repository.rotatePdfPages(
                     context = getApplication(),
@@ -2431,74 +2775,112 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 publishCompletedPdfOutput(
                     outputFile = outputFile,
                     operationName = "rotate",
-                    summary = "Saved modified PDF ${outputFile.name} (${PdfEngine.formatFileSize(outputFile.length())}) to Downloads/PDFCraft!"
+                    summary = str(R.string.vm_export_saved_summary, outputFile.name, PdfEngine.formatFileSize(outputFile.length()))
                 )
             } catch (e: Exception) {
-                _userMessage.value = "Page modification failed: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_operation_failed, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
         }
     }
 
-    // --- IMAGE TO PDF STATE & FUNCTIONS ---
+    // --- IMAGE TO PDF & DOCUMENT SCAN STUDIO STATE & FUNCTIONS ---
+    private val _scannedImageItems = MutableStateFlow<List<com.example.data.pdf.ScannedImageItem>>(emptyList())
+    val scannedImageItems: StateFlow<List<com.example.data.pdf.ScannedImageItem>> = _scannedImageItems.asStateFlow()
+
     private val _selectedImageUris = MutableStateFlow<List<Uri>>(emptyList())
     val selectedImageUris: StateFlow<List<Uri>> = _selectedImageUris.asStateFlow()
 
-    private val _imageToPdfOutputName = MutableStateFlow("PDFCraft_Photos.pdf")
+    private val _imageToPdfOptions = MutableStateFlow(com.example.data.pdf.ImageToPdfOptions())
+    val imageToPdfOptions: StateFlow<com.example.data.pdf.ImageToPdfOptions> = _imageToPdfOptions.asStateFlow()
+
+    private val _imageToPdfOutputName = MutableStateFlow("PDFCraft_Scans.pdf")
     val imageToPdfOutputName: StateFlow<String> = _imageToPdfOutputName.asStateFlow()
 
     fun setImageToPdfOutputName(name: String) { _imageToPdfOutputName.value = name }
 
+    fun setImageToPdfOptions(options: com.example.data.pdf.ImageToPdfOptions) {
+        _imageToPdfOptions.value = options
+    }
+
     fun addImagesToPdf(uris: List<Uri>) {
-        val current = _selectedImageUris.value.toMutableList()
-        current.addAll(uris)
-        _selectedImageUris.value = current
+        val current = _scannedImageItems.value.toMutableList()
+        current.addAll(uris.map { com.example.data.pdf.ScannedImageItem(uri = it) })
+        _scannedImageItems.value = current
+        _selectedImageUris.value = current.map { it.uri }
     }
 
     fun removeImageFromPdf(index: Int) {
-        val current = _selectedImageUris.value.toMutableList()
+        val current = _scannedImageItems.value.toMutableList()
         if (index in current.indices) {
             current.removeAt(index)
-            _selectedImageUris.value = current
+            _scannedImageItems.value = current
+            _selectedImageUris.value = current.map { it.uri }
         }
     }
 
     fun moveImageToPdf(fromIndex: Int, toIndex: Int) {
-        val current = _selectedImageUris.value.toMutableList()
+        val current = _scannedImageItems.value.toMutableList()
         if (fromIndex in current.indices && toIndex in current.indices) {
             val item = current.removeAt(fromIndex)
             current.add(toIndex, item)
-            _selectedImageUris.value = current
+            _scannedImageItems.value = current
+            _selectedImageUris.value = current.map { it.uri }
         }
     }
 
+    fun rotateScannedImage(index: Int, deltaDegrees: Int = 90) {
+        val current = _scannedImageItems.value.toMutableList()
+        if (index in current.indices) {
+            val item = current[index]
+            val nextRot = ((item.rotationDegrees + deltaDegrees) % 360 + 360) % 360
+            current[index] = item.copy(rotationDegrees = nextRot)
+            _scannedImageItems.value = current
+        }
+    }
+
+    fun setScannedImageFilter(index: Int, filter: com.example.data.pdf.ScanFilter) {
+        val current = _scannedImageItems.value.toMutableList()
+        if (index in current.indices) {
+            current[index] = current[index].copy(filter = filter)
+            _scannedImageItems.value = current
+        }
+    }
+
+    fun applyFilterToAllScannedImages(filter: com.example.data.pdf.ScanFilter) {
+        _scannedImageItems.value = _scannedImageItems.value.map { it.copy(filter = filter) }
+    }
+
     fun clearImagesToPdf() {
+        _scannedImageItems.value = emptyList()
         _selectedImageUris.value = emptyList()
     }
 
     fun executeImagesToPdf() {
-        val uris = _selectedImageUris.value
-        if (uris.isEmpty()) {
-            _userMessage.value = "Please select or capture at least one image."
+        val items = _scannedImageItems.value
+        if (items.isEmpty()) {
+            _userMessage.value = str(R.string.vm_select_image_first)
             return
         }
+        val options = _imageToPdfOptions.value
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Converting ${uris.size} images into PDF..."
+            _processingMessage.value = str(R.string.vm_converting_scans, items.size)
             try {
                 val outputFile = repository.convertImagesToPdf(
                     context = getApplication(),
-                    imageUris = uris,
+                    items = items,
+                    options = options,
                     outputName = _imageToPdfOutputName.value
                 )
                 publishCompletedPdfOutput(
                     outputFile = outputFile,
                     operationName = "image_to_pdf",
-                    summary = "Created PDF with ${uris.size} image pages: ${outputFile.name} in Downloads/PDFCraft!"
+                    summary = str(R.string.vm_export_saved_summary, outputFile.name, PdfEngine.formatFileSize(outputFile.length()))
                 )
             } catch (e: Exception) {
-                _userMessage.value = "Image to PDF conversion failed: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_operation_failed, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -2523,7 +2905,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun loadPdfForPageNumber(uri: Uri) {
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Analyzing PDF document..."
+            _processingMessage.value = str(R.string.vm_analyzing_pdf)
             try {
                 val file = PdfEngine.convertAnyFileToPdf(getApplication(), uri)
                 val localUri = Uri.fromFile(file)
@@ -2534,7 +2916,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                 recordRecentFileAccess(file, info.pageCount)
             } catch (e: Exception) {
-                _userMessage.value = "Could not load document: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_load_pdf, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -2564,7 +2946,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Overlaying page numbers onto PDF..."
+            _processingMessage.value = str(R.string.vm_adding_page_numbers)
             try {
                 val outputFile = repository.addPageNumbersToPdf(
                     context = getApplication(),
@@ -2576,10 +2958,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 publishCompletedPdfOutput(
                     outputFile = outputFile,
                     operationName = "page_number",
-                    summary = "Applied page numbers to ${outputFile.name} in Downloads/PDFCraft!"
+                    summary = str(R.string.vm_export_saved_summary, outputFile.name, PdfEngine.formatFileSize(outputFile.length()))
                 )
             } catch (e: Exception) {
-                _userMessage.value = "Failed to add page numbers: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_operation_failed, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -2625,15 +3007,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun loadTextFromUri(uri: Uri) {
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Reading text file..."
+            _processingMessage.value = str(R.string.vm_reading_pdf)
             try {
                 val text = com.example.data.pdf.PdfTextAndMediaService.readTextFromUri(getApplication(), uri)
                 _textToPdfContent.value = text
                 val fileName = uri.lastPathSegment?.substringAfterLast('/') ?: "Document.pdf"
                 _textToPdfOutputName.value = "${fileName.substringBeforeLast('.')}.pdf"
-                _userMessage.value = "Imported text file (${text.length} characters)"
+                _userMessage.value = str(R.string.vm_imported_text_chars, text.length)
             } catch (e: Exception) {
-                _userMessage.value = "Could not read text: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_load_pdf, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -2643,13 +3025,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun executeTextToPdf() {
         val text = _textToPdfContent.value
         if (text.isBlank()) {
-            _userMessage.value = "Please enter or import text to convert."
+            _userMessage.value = str(R.string.vm_enter_text_first)
             return
         }
 
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Formatting and rendering PDF..."
+            _processingMessage.value = str(R.string.vm_converting_text)
             try {
                 val outputFile = repository.convertTextToPdf(
                     context = getApplication(),
@@ -2660,10 +3042,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 publishCompletedPdfOutput(
                     outputFile = outputFile,
                     operationName = "text_to_pdf",
-                    summary = "Created PDF ${outputFile.name} in Downloads/PDFCraft!"
+                    summary = str(R.string.vm_export_saved_summary, outputFile.name, PdfEngine.formatFileSize(outputFile.length()))
                 )
             } catch (e: Exception) {
-                _userMessage.value = "Conversion failed: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_operation_failed, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -2685,7 +3067,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun loadPdfForTextExtraction(uri: Uri) {
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Extracting text from PDF..."
+            _processingMessage.value = str(R.string.vm_extracting_text)
             try {
                 val file = PdfEngine.convertAnyFileToPdf(getApplication(), uri)
                 val localUri = Uri.fromFile(file)
@@ -2697,9 +3079,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _extractedPdfText.value = text
 
                 recordRecentFileAccess(file, info.pageCount)
-                _userMessage.value = "Extracted ${text.length} characters of text."
+                _userMessage.value = str(R.string.vm_extracted_text_chars, text.length)
             } catch (e: Exception) {
-                _userMessage.value = "Failed to extract text: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_operation_failed, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -2736,7 +3118,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun loadPdfForImageExport(uri: Uri) {
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Reading PDF document..."
+            _processingMessage.value = str(R.string.vm_reading_pdf)
             try {
                 val file = PdfEngine.convertAnyFileToPdf(getApplication(), uri)
                 val localUri = Uri.fromFile(file)
@@ -2747,7 +3129,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                 recordRecentFileAccess(file, info.pageCount)
             } catch (e: Exception) {
-                _userMessage.value = "Could not load PDF: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_load_pdf, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -2759,7 +3141,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Rendering pages to high-res images..."
+            _processingMessage.value = str(R.string.vm_rendering_images)
             try {
                 val outputFiles = repository.renderPdfToImages(
                     context = getApplication(),
@@ -2767,10 +3149,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     isJpeg = _isJpegImageExport.value
                 )
                 _exportedImages.value = outputFiles
-                _userMessage.value = "Rendered ${outputFiles.size} images to device!"
+                _userMessage.value = str(R.string.vm_rendered_images_summary, outputFiles.size)
                 onPdfOperationCompleted("pdf_to_images")
             } catch (e: Exception) {
-                _userMessage.value = "Failed to export images: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_operation_failed, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -2794,15 +3176,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun loadHtmlFromUri(uri: Uri) {
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Reading HTML file..."
+            _processingMessage.value = str(R.string.vm_reading_pdf)
             try {
                 val text = com.example.data.pdf.PdfTextAndMediaService.readTextFromUri(getApplication(), uri)
                 _htmlContent.value = text
                 val fileName = uri.lastPathSegment?.substringAfterLast('/') ?: "WebDocument.pdf"
                 _htmlOutputName.value = "${fileName.substringBeforeLast('.')}.pdf"
-                _userMessage.value = "Loaded HTML file (${text.length} chars)"
+                _userMessage.value = str(R.string.vm_imported_text_chars, text.length)
             } catch (e: Exception) {
-                _userMessage.value = "Could not read HTML: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_load_pdf, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }
@@ -2812,13 +3194,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun executeHtmlToPdf() {
         val html = _htmlContent.value
         if (html.isBlank()) {
-            _userMessage.value = "Please enter or load HTML content."
+            _userMessage.value = str(R.string.vm_enter_html_first)
             return
         }
 
         viewModelScope.launch {
             _isProcessing.value = true
-            _processingMessage.value = "Converting HTML to PDF..."
+            _processingMessage.value = str(R.string.vm_converting_html)
             try {
                 val outputFile = repository.convertHtmlToPdf(
                     context = getApplication(),
@@ -2829,10 +3211,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 publishCompletedPdfOutput(
                     outputFile = outputFile,
                     operationName = "html_to_pdf",
-                    summary = "Generated PDF ${outputFile.name} in Downloads/PDFCraft!"
+                    summary = str(R.string.vm_export_saved_summary, outputFile.name, PdfEngine.formatFileSize(outputFile.length()))
                 )
             } catch (e: Exception) {
-                _userMessage.value = "HTML conversion failed: ${e.localizedMessage}"
+                _userMessage.value = str(R.string.vm_error_operation_failed, e.localizedMessage ?: "")
             } finally {
                 _isProcessing.value = false
             }

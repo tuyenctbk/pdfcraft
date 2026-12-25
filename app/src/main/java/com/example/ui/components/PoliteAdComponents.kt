@@ -112,8 +112,7 @@ fun PoliteAdBanner(
                     )
                 }
                 IconButton(
-                    onClick = { isDismissedByUser = true },
-                    modifier = Modifier.size(32.dp)
+                    onClick = { isDismissedByUser = true }
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,

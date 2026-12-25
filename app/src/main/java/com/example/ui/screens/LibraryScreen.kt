@@ -33,13 +33,19 @@ import androidx.compose.material.icons.filled.BrandingWatermark
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Compress
 import androidx.compose.material.icons.filled.ContentCut
+import androidx.compose.material.icons.filled.Crop
+import androidx.compose.material.icons.filled.DashboardCustomize
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FolderSpecial
 import androidx.compose.material.icons.filled.FormatListNumbered
+import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Merge
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.TextFields
@@ -48,6 +54,7 @@ import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -81,7 +88,14 @@ import com.example.data.local.PdfOperationType
 import com.example.data.local.PdfProjectEntity
 import com.example.data.pdf.PdfEngine
 import com.example.ui.MainViewModel
+import com.example.ui.components.CreateTagDialog
+import com.example.ui.components.FolderEditorDialog
+import com.example.ui.components.LibraryFileBadgesRow
+import com.example.ui.components.LibraryFoldersAndTagsSection
+import com.example.ui.components.OrganizeFileDialog
 import com.example.ui.components.RecentFilesSection
+import com.example.ui.util.LibraryFolder
+import com.example.ui.util.LibraryTag
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -124,9 +138,16 @@ fun LibraryScreen(
     val historyList by viewModel.historyState.collectAsStateWithLifecycle()
     val selectedProjectIds by viewModel.selectedLibraryProjectIds.collectAsStateWithLifecycle()
     val isMultiSelectMode by viewModel.isLibraryMultiSelectMode.collectAsStateWithLifecycle()
+    val favoriteFilePaths by viewModel.favoriteFilePaths.collectAsStateWithLifecycle()
+    val libraryFolders by viewModel.libraryFolders.collectAsStateWithLifecycle()
+    val libraryTags by viewModel.libraryTags.collectAsStateWithLifecycle()
+    val fileFolderMap by viewModel.fileFolderMap.collectAsStateWithLifecycle()
+    val fileTagsMap by viewModel.fileTagsMap.collectAsStateWithLifecycle()
 
     var filterType by remember { mutableStateOf<PdfOperationType?>(null) }
     var showOnlyFavorites by remember { mutableStateOf(false) }
+    var selectedFolderId by remember { mutableStateOf<String?>(null) }
+    var selectedTagId by remember { mutableStateOf<String?>(null) }
 
     var searchQuery by remember { mutableStateOf("") }
     var sortOption by remember { mutableStateOf(LibrarySortOption.DATE_CREATED) }
@@ -135,22 +156,54 @@ fun LibraryScreen(
 
     var projectToDelete by remember { mutableStateOf<PdfProjectEntity?>(null) }
     var projectToRename by remember { mutableStateOf<PdfProjectEntity?>(null) }
+    var projectToOrganize by remember { mutableStateOf<PdfProjectEntity?>(null) }
     var projectContextMenu by remember { mutableStateOf<PdfProjectEntity?>(null) }
     var newFileNameInput by remember { mutableStateOf("") }
+
+    var showFolderEditorDialog by remember { mutableStateOf(false) }
+    var editingFolder by remember { mutableStateOf<LibraryFolder?>(null) }
+    var showCreateTagDialog by remember { mutableStateOf(false) }
+    var tagToDelete by remember { mutableStateOf<LibraryTag?>(null) }
+    var showBulkOrganizeDialog by remember { mutableStateOf(false) }
 
     var showBulkRenameDialog by remember { mutableStateOf(false) }
     var bulkRenamePatternInput by remember { mutableStateOf("Document_{N}") }
 
-    val filteredList = remember(historyList, searchQuery, filterType, showOnlyFavorites) {
+    val folderById = remember(libraryFolders) { libraryFolders.associateBy { it.id } }
+    val tagById = remember(libraryTags) { libraryTags.associateBy { it.id } }
+
+    val filteredList = remember(
+        historyList,
+        searchQuery,
+        filterType,
+        showOnlyFavorites,
+        favoriteFilePaths,
+        selectedFolderId,
+        selectedTagId,
+        fileFolderMap,
+        fileTagsMap,
+        folderById,
+        tagById
+    ) {
         historyList.filter { project ->
+            val assignedFolderId = fileFolderMap[project.outputFilePath]
+            val assignedFolderName = assignedFolderId?.let { folderById[it]?.name }.orEmpty()
+            val assignedTagIds = fileTagsMap[project.outputFilePath].orEmpty()
+            val assignedTagNames = assignedTagIds.mapNotNull { tagById[it]?.name }
+
             val matchesSearch = searchQuery.isBlank() ||
                     project.title.contains(searchQuery, ignoreCase = true) ||
                     project.outputFilePath.contains(searchQuery, ignoreCase = true) ||
-                    project.summaryDetails.contains(searchQuery, ignoreCase = true)
+                    project.summaryDetails.contains(searchQuery, ignoreCase = true) ||
+                    assignedFolderName.contains(searchQuery, ignoreCase = true) ||
+                    assignedTagNames.any { it.contains(searchQuery, ignoreCase = true) }
             val matchesType = (filterType == null || project.operationType == filterType)
-            val matchesFav = (!showOnlyFavorites || project.isFavorite)
+            val isStarred = project.isFavorite || favoriteFilePaths.contains(project.outputFilePath)
+            val matchesFav = (!showOnlyFavorites || isStarred)
+            val matchesFolder = (selectedFolderId == null || assignedFolderId == selectedFolderId)
+            val matchesTag = (selectedTagId == null || assignedTagIds.contains(selectedTagId))
 
-            matchesSearch && matchesType && matchesFav
+            matchesSearch && matchesType && matchesFav && matchesFolder && matchesTag
         }
     }
 
@@ -274,6 +327,27 @@ fun LibraryScreen(
 
                         RecentFilesSection(viewModel = viewModel)
 
+                        LibraryFoldersAndTagsSection(
+                            folders = libraryFolders,
+                            tags = libraryTags,
+                            fileFolderMap = fileFolderMap,
+                            totalFileCount = historyList.size,
+                            selectedFolderId = selectedFolderId,
+                            selectedTagId = selectedTagId,
+                            onSelectFolder = { selectedFolderId = it },
+                            onSelectTag = { selectedTagId = it },
+                            onCreateFolderClick = {
+                                editingFolder = null
+                                showFolderEditorDialog = true
+                            },
+                            onEditFolder = { folder ->
+                                editingFolder = folder
+                                showFolderEditorDialog = true
+                            },
+                            onCreateTagClick = { showCreateTagDialog = true },
+                            onDeleteTag = { tag -> tagToDelete = tag }
+                        )
+
                         // Multi-Select & Bulk Rename Toolbar Bar
                         Surface(
                             shape = RoundedCornerShape(12.dp),
@@ -292,7 +366,7 @@ fun LibraryScreen(
                                 ) {
                                     IconButton(
                                         onClick = { viewModel.toggleLibraryMultiSelectMode() },
-                                        modifier = Modifier.size(28.dp).testTag("toggle_library_multiselect")
+                                        modifier = Modifier.testTag("toggle_library_multiselect")
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.DriveFileRenameOutline,
@@ -324,6 +398,19 @@ fun LibraryScreen(
                                             Text(stringResource(R.string.action_select_all), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                                         }
 
+                                        IconButton(
+                                            onClick = { showBulkOrganizeDialog = true },
+                                            enabled = selectedProjectIds.isNotEmpty(),
+                                            modifier = Modifier.testTag("trigger_bulk_organize_button")
+                                        ) {
+                                            Icon(
+                                                Icons.Default.DriveFileMove,
+                                                contentDescription = stringResource(R.string.library_organize_file),
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+
                                         Button(
                                             onClick = { showBulkRenameDialog = true },
                                             enabled = selectedProjectIds.isNotEmpty(),
@@ -338,8 +425,7 @@ fun LibraryScreen(
                                         }
 
                                         IconButton(
-                                            onClick = { viewModel.clearLibraryProjectSelection() },
-                                            modifier = Modifier.size(28.dp)
+                                            onClick = { viewModel.clearLibraryProjectSelection() }
                                         ) {
                                             Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.action_cancel), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                                         }
@@ -585,6 +671,12 @@ fun LibraryScreen(
                                 PdfOperationType.PDF_TO_IMAGES -> Icons.Default.PhotoLibrary
                                 PdfOperationType.HTML_TO_PDF -> Icons.Default.Code
                                 PdfOperationType.DOCUMENT_INFO -> Icons.Default.Info
+                                PdfOperationType.UNLOCK -> Icons.Default.LockOpen
+                                PdfOperationType.FILL_FORM -> Icons.Default.EditNote
+                                PdfOperationType.REDACT -> Icons.Default.VisibilityOff
+                                PdfOperationType.CROP -> Icons.Default.Crop
+                                PdfOperationType.ORGANIZE_PAGES -> Icons.Default.DashboardCustomize
+                                PdfOperationType.MARKUP -> Icons.Default.Gesture
                             }
                             Box(
                                 modifier = Modifier
@@ -623,17 +715,41 @@ fun LibraryScreen(
                                     fontSize = 10.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                                 )
+                                val itemFolder = fileFolderMap[item.outputFilePath]?.let { folderById[it] }
+                                val itemTags = fileTagsMap[item.outputFilePath]
+                                    .orEmpty()
+                                    .mapNotNull { tagById[it] }
+                                LibraryFileBadgesRow(folder = itemFolder, tags = itemTags)
                             }
 
+                            val isStarred = item.isFavorite || favoriteFilePaths.contains(item.outputFilePath)
                             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                 IconButton(
-                                    onClick = { viewModel.toggleFavorite(item.id, item.isFavorite) },
+                                    onClick = {
+                                        viewModel.toggleFavorite(item.id, isStarred)
+                                        if (isStarred) {
+                                            viewModel.favoritesStore.removeFavoriteFile(item.outputFilePath)
+                                        } else if (!favoriteFilePaths.contains(item.outputFilePath)) {
+                                            viewModel.favoritesStore.toggleFavoriteFile(item.outputFilePath)
+                                        }
+                                    },
                                     modifier = Modifier.testTag("fav_${item.id}")
                                 ) {
                                     Icon(
-                                        imageVector = if (item.isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                                        imageVector = if (isStarred) Icons.Filled.Star else Icons.Outlined.StarBorder,
                                         contentDescription = stringResource(R.string.action_favorite),
-                                        tint = if (item.isFavorite) Color(0xFFF59E0B) else MaterialTheme.colorScheme.onSurfaceVariant
+                                        tint = if (isStarred) Color(0xFFF59E0B) else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+
+                                IconButton(
+                                    onClick = { projectToOrganize = item },
+                                    modifier = Modifier.testTag("organize_item_${item.id}")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.DriveFileMove,
+                                        contentDescription = stringResource(R.string.library_organize_file),
+                                        tint = MaterialTheme.colorScheme.primary
                                     )
                                 }
 
@@ -763,6 +879,21 @@ fun LibraryScreen(
             title = { Text(project.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(
+                        onClick = {
+                            val p = project
+                            projectContextMenu = null
+                            projectToOrganize = p
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.DriveFileMove, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(stringResource(R.string.library_organize_file))
+                        }
+                    }
+
                     TextButton(
                         onClick = {
                             val p = project
@@ -919,6 +1050,120 @@ fun LibraryScreen(
                     Text(stringResource(R.string.action_cancel))
                 }
             }
+        )
+    }
+
+    // Create / Edit Folder Dialog
+    if (showFolderEditorDialog) {
+        FolderEditorDialog(
+            existingFolder = editingFolder,
+            onDismiss = {
+                showFolderEditorDialog = false
+                editingFolder = null
+            },
+            onSave = { name, colorHex ->
+                val target = editingFolder
+                val ok = if (target == null) {
+                    viewModel.createLibraryFolder(name, colorHex)
+                } else {
+                    viewModel.renameLibraryFolder(target.id, name, colorHex)
+                }
+                if (ok) {
+                    showFolderEditorDialog = false
+                    editingFolder = null
+                }
+            },
+            onDelete = editingFolder?.let { target ->
+                {
+                    if (selectedFolderId == target.id) selectedFolderId = null
+                    viewModel.deleteLibraryFolder(target.id)
+                    showFolderEditorDialog = false
+                    editingFolder = null
+                }
+            }
+        )
+    }
+
+    // Create Color Tag Dialog
+    if (showCreateTagDialog) {
+        CreateTagDialog(
+            onDismiss = { showCreateTagDialog = false },
+            onCreate = { name, colorHex ->
+                if (viewModel.createLibraryTag(name, colorHex)) {
+                    showCreateTagDialog = false
+                }
+            }
+        )
+    }
+
+    // Delete Tag Confirmation Dialog
+    tagToDelete?.let { tag ->
+        AlertDialog(
+            onDismissRequest = { tagToDelete = null },
+            icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            title = { Text(stringResource(R.string.library_delete_tag_title, tag.name)) },
+            text = { Text(stringResource(R.string.library_delete_tag_confirm)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (selectedTagId == tag.id) selectedTagId = null
+                        viewModel.deleteLibraryTag(tag.id)
+                        tagToDelete = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { tagToDelete = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+
+    // Organize Single File Dialog
+    projectToOrganize?.let { project ->
+        OrganizeFileDialog(
+            title = project.title,
+            folders = libraryFolders,
+            tags = libraryTags,
+            currentFolderId = fileFolderMap[project.outputFilePath],
+            currentTagIds = fileTagsMap[project.outputFilePath].orEmpty(),
+            onSelectFolder = { folderId -> viewModel.assignFileToFolder(project.outputFilePath, folderId) },
+            onToggleTag = { tagId -> viewModel.toggleTagForFile(project.outputFilePath, tagId) },
+            onRequestCreateFolder = {
+                editingFolder = null
+                showFolderEditorDialog = true
+            },
+            onRequestCreateTag = { showCreateTagDialog = true },
+            onDismiss = { projectToOrganize = null }
+        )
+    }
+
+    // Bulk Organize Selected Files Dialog
+    if (showBulkOrganizeDialog && selectedProjectIds.isNotEmpty()) {
+        OrganizeFileDialog(
+            title = stringResource(R.string.library_bulk_organize_title, selectedProjectIds.size),
+            folders = libraryFolders,
+            tags = libraryTags,
+            currentFolderId = null,
+            currentTagIds = emptySet(),
+            onSelectFolder = { folderId ->
+                viewModel.assignSelectedFilesToFolder(selectedProjectIds, folderId)
+                showBulkOrganizeDialog = false
+            },
+            onToggleTag = { tagId ->
+                viewModel.addTagToSelectedFiles(selectedProjectIds, tagId)
+                showBulkOrganizeDialog = false
+            },
+            onRequestCreateFolder = {
+                editingFolder = null
+                showFolderEditorDialog = true
+            },
+            onRequestCreateTag = { showCreateTagDialog = true },
+            onDismiss = { showBulkOrganizeDialog = false }
         )
     }
 }

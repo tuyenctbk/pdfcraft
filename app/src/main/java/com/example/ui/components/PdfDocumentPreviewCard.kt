@@ -300,7 +300,7 @@ fun PdfDocumentPreviewCard(
                         // Toggle Thumbnail strip
                         IconButton(
                             onClick = { showThumbnailDrawer = !showThumbnailDrawer },
-                            modifier = Modifier.size(36.dp).testTag("toggle_thumbnails_button")
+                            modifier = Modifier.testTag("toggle_thumbnails_button")
                         ) {
                             Icon(
                                 imageVector = if (showThumbnailDrawer) Icons.Default.ViewCarousel else Icons.Default.GridOn,
@@ -313,7 +313,7 @@ fun PdfDocumentPreviewCard(
                         // Rotate Preview
                         IconButton(
                             onClick = { rotationDegrees = (rotationDegrees + 90) % 360 },
-                            modifier = Modifier.size(36.dp).testTag("rotate_preview_button")
+                            modifier = Modifier.testTag("rotate_preview_button")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
@@ -327,7 +327,7 @@ fun PdfDocumentPreviewCard(
                         if (showInfoBar) {
                             IconButton(
                                 onClick = { showDetailsDialog = true },
-                                modifier = Modifier.size(36.dp).testTag("doc_info_button")
+                                modifier = Modifier.testTag("doc_info_button")
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Info,
@@ -347,7 +347,7 @@ fun PdfDocumentPreviewCard(
                                     fullScreenDialogVisible = true
                                 }
                             },
-                            modifier = Modifier.size(36.dp).testTag("fullscreen_preview_button")
+                            modifier = Modifier.testTag("fullscreen_preview_button")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Fullscreen,
@@ -360,7 +360,7 @@ fun PdfDocumentPreviewCard(
                         // Expand / Collapse Preview Canvas
                         IconButton(
                             onClick = { isExpanded = !isExpanded },
-                            modifier = Modifier.size(36.dp).testTag("collapse_preview_button")
+                            modifier = Modifier.testTag("collapse_preview_button")
                         ) {
                             Icon(
                                 imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
@@ -471,7 +471,7 @@ fun PdfDocumentPreviewCard(
                             onClick = {
                                 scaleFactor = (scaleFactor - 0.25f).coerceAtLeast(0.8f)
                             },
-                            modifier = Modifier.size(32.dp).testTag("preview_zoom_out")
+                            modifier = Modifier.testTag("preview_zoom_out")
                         ) {
                             Icon(imageVector = Icons.Default.ZoomOut, contentDescription = stringResource(R.string.preview_zoom_out), tint = Color.White, modifier = Modifier.size(16.dp))
                         }
@@ -492,7 +492,7 @@ fun PdfDocumentPreviewCard(
                             onClick = {
                                 scaleFactor = (scaleFactor + 0.25f).coerceAtMost(3.5f)
                             },
-                            modifier = Modifier.size(32.dp).testTag("preview_zoom_in")
+                            modifier = Modifier.testTag("preview_zoom_in")
                         ) {
                             Icon(imageVector = Icons.Default.ZoomIn, contentDescription = stringResource(R.string.preview_zoom_in), tint = Color.White, modifier = Modifier.size(16.dp))
                         }
@@ -504,7 +504,7 @@ fun PdfDocumentPreviewCard(
                                     panOffsetX = 0f
                                     panOffsetY = 0f
                                 },
-                                modifier = Modifier.size(32.dp).testTag("preview_reset_zoom")
+                                modifier = Modifier.testTag("preview_reset_zoom")
                             ) {
                                 Icon(imageVector = Icons.Default.RestartAlt, contentDescription = stringResource(R.string.preview_reset_zoom), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                             }

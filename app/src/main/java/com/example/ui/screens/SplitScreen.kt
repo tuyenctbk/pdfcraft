@@ -99,7 +99,7 @@ fun SplitScreen(
                         Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                             IconButton(
                                 onClick = { viewModel.setActiveTool(null) },
-                                modifier = Modifier.size(36.dp).testTag("split_back_button")
+                                modifier = Modifier.testTag("split_back_button")
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -161,9 +161,7 @@ fun SplitScreen(
                                         previewStartInGrid = true
                                         showPreview = true
                                     },
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .testTag("preview_split_source_button")
+                                    modifier = Modifier.testTag("preview_split_source_button")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.GridView,
@@ -175,9 +173,7 @@ fun SplitScreen(
 
                                 IconButton(
                                     onClick = { showAdvancedControls = !showAdvancedControls },
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .testTag("toggle_split_controls_button")
+                                    modifier = Modifier.testTag("toggle_split_controls_button")
                                 ) {
                                     Icon(
                                         imageVector = if (showAdvancedControls) Icons.Default.ExpandLess else Icons.Default.Tune,
@@ -559,9 +555,7 @@ fun SplitScreen(
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             IconButton(
                                                 onClick = { viewModel.rotateSingleSplitPage(pageIdx, 90) },
-                                                modifier = Modifier
-                                                    .size(26.dp)
-                                                    .testTag("split_rotate_page_$pageIdx")
+                                                modifier = Modifier.testTag("split_rotate_page_$pageIdx")
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.AutoMirrored.Filled.RotateRight,
@@ -573,9 +567,7 @@ fun SplitScreen(
 
                                             IconButton(
                                                 onClick = { viewModel.toggleDeleteSplitPage(pageIdx) },
-                                                modifier = Modifier
-                                                    .size(26.dp)
-                                                    .testTag("split_delete_page_$pageIdx")
+                                                modifier = Modifier.testTag("split_delete_page_$pageIdx")
                                             ) {
                                                 Icon(
                                                     imageVector = if (isDeleted) Icons.Default.RestoreFromTrash else Icons.Default.DeleteOutline,
@@ -591,9 +583,7 @@ fun SplitScreen(
                                                     previewStartInGrid = false
                                                     showPreview = true
                                                 },
-                                                modifier = Modifier
-                                                    .size(26.dp)
-                                                    .testTag("split_inspect_page_$pageIdx")
+                                                modifier = Modifier.testTag("split_inspect_page_$pageIdx")
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Default.ZoomIn,

@@ -74,14 +74,19 @@ import com.example.ui.components.PoliteAdDialog
 import com.example.ui.components.SettingsDialog
 import com.example.data.local.PdfOperationType
 import com.example.ui.screens.CompressScreen
+import com.example.ui.screens.CropScreen
 import com.example.ui.screens.EncryptScreen
+import com.example.ui.screens.FillFormScreen
 import com.example.ui.screens.HubScreen
 import com.example.ui.screens.ImageToPdfScreen
 import com.example.ui.screens.LibraryScreen
+import com.example.ui.screens.MarkupScreen
 import com.example.ui.screens.MergeScreen
 import com.example.ui.screens.MetadataScreen
 import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.PageNumberScreen
+import com.example.ui.screens.PageOrganizerScreen
+import com.example.ui.screens.RedactScreen
 import com.example.ui.screens.RotateScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SignScreen
@@ -115,6 +120,18 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 class MainActivity : ComponentActivity() {
     companion object {
         private const val TAG = "PDFCraft_Logcat"
+        const val ACTION_SHORTCUT_FILL = "com.soloprono.pdfcraft.ACTION_SHORTCUT_FILL"
+        const val ACTION_SHORTCUT_SCAN = "com.soloprono.pdfcraft.ACTION_SHORTCUT_SCAN"
+        const val ACTION_SHORTCUT_SIGN = "com.soloprono.pdfcraft.ACTION_SHORTCUT_SIGN"
+        const val ACTION_SHORTCUT_MERGE = "com.soloprono.pdfcraft.ACTION_SHORTCUT_MERGE"
+
+        fun resolveShortcutTool(action: String?): PdfOperationType? = when (action) {
+            ACTION_SHORTCUT_FILL -> PdfOperationType.FILL_FORM
+            ACTION_SHORTCUT_SCAN -> PdfOperationType.IMAGE_TO_PDF
+            ACTION_SHORTCUT_SIGN -> PdfOperationType.SIGN
+            ACTION_SHORTCUT_MERGE -> PdfOperationType.MERGE
+            else -> null
+        }
     }
 
     private val incomingIntentState = mutableStateOf<android.content.Intent?>(null)
@@ -235,6 +252,13 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
+                        else -> {
+                            resolveShortcutTool(action)?.let { shortcutTool ->
+                                viewModel.completeOnboarding()
+                                viewModel.closeViewer()
+                                viewModel.setActiveTool(shortcutTool)
+                            }
+                        }
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "Error handling incoming external intent", e)
@@ -248,7 +272,8 @@ class MainActivity : ComponentActivity() {
                 val act = intent?.action
                 act == android.content.Intent.ACTION_VIEW ||
                     act == android.content.Intent.ACTION_SEND ||
-                    act == android.content.Intent.ACTION_SEND_MULTIPLE
+                    act == android.content.Intent.ACTION_SEND_MULTIPLE ||
+                    resolveShortcutTool(act) != null
             }
             var showAnimatedSplash by remember { mutableStateOf(!isExternalLaunchIntent && !viewModel.hasShownSplashSession) }
 
@@ -357,8 +382,14 @@ fun PDFCraftApp(
                         PdfOperationType.COMPRESS -> CompressScreen(viewModel = viewModel)
                         PdfOperationType.METADATA -> MetadataScreen(viewModel = viewModel)
                         PdfOperationType.ENCRYPT -> EncryptScreen(viewModel = viewModel)
+                        PdfOperationType.UNLOCK -> com.example.ui.screens.UnlockScreen(viewModel = viewModel)
                         PdfOperationType.WATERMARK -> WatermarkScreen(viewModel = viewModel)
                         PdfOperationType.SIGN -> SignScreen(viewModel = viewModel)
+                        PdfOperationType.FILL_FORM -> FillFormScreen(viewModel = viewModel)
+                        PdfOperationType.REDACT -> RedactScreen(viewModel = viewModel)
+                        PdfOperationType.CROP -> CropScreen(viewModel = viewModel)
+                        PdfOperationType.ORGANIZE_PAGES -> PageOrganizerScreen(viewModel = viewModel)
+                        PdfOperationType.MARKUP -> MarkupScreen(viewModel = viewModel)
                         PdfOperationType.ROTATE -> RotateScreen(viewModel = viewModel, onNavigateBack = { viewModel.setActiveTool(null) })
                         PdfOperationType.IMAGE_TO_PDF -> ImageToPdfScreen(viewModel = viewModel)
                         PdfOperationType.PAGE_NUMBER -> PageNumberScreen(viewModel = viewModel)

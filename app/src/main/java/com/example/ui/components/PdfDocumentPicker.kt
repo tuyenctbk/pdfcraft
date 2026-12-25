@@ -282,9 +282,7 @@ fun PdfDocumentPickerCard(
                     if (onFileCleared != null) {
                         IconButton(
                             onClick = onFileCleared,
-                            modifier = Modifier
-                                .size(36.dp)
-                                .testTag("${testTagPrefix}_clear_button")
+                            modifier = Modifier.testTag("${testTagPrefix}_clear_button")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,

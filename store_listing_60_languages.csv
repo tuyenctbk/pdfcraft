@@ -1,34 +1,34 @@
-language_code,language_name,app_name,short_description,full_description
-en,English,PDFCraft: PDF Reader & Tools,"Offline PDF reader with night mode, voice TTS, merge, split, compress & inspect.","PDFCraft is a private, offline PDF reader and document toolkit designed to view, convert, and manage PDF files directly on your device. All operations run locally with zero cloud uploads, ensuring complete confidentiality for your personal, academic, and business documents.
+﻿language_code,language_name,app_name,short_description,full_description
+en,English,PDFCraft: PDF Reader & Tools,"Offline PDF reader: markup, organize, sign, redact, merge, split & compress.","PDFCraft is a private, offline PDF reader and document studio designed to view, annotate, organize, convert, and protect PDF files directly on your Android device. Every operation runs locally with zero cloud uploads—keeping personal, academic, and work documents strictly on your phone or tablet.
 
-SMART PDF READER & VOICE
-• Eye-Comfort Reading Modes: Switch seamlessly between Standard Day, Dark Night Invert, and Warm Sepia reading filters.
-• Offline Voice Read Aloud: Listen to PDF pages hands-free using on-device text-to-speech synthesis.
-• Fast Navigation & Search: Scrub through multi-page documents with the interactive page slider, pinch-to-zoom up to 4.5x, double-tap zoom, and instant full-text search.
-• Native Print & Share: Print documents directly via Android Print services or send the open PDF into any editing tool in one tap.
+SMART PDF READER
+• Eye-Comfort Reading Modes: Switch between Day, Night Invert, and Warm Sepia themes.
+• Dual-Page Spread & Auto-Scroll: Toggle 1-page or 2-page spread layouts and hands-free smooth auto-scroll with Slow, Medium, and Fast presets.
+• Offline Voice Read-Aloud: Listen to PDF pages using on-device text-to-speech.
+• Fast Navigation: Interactive page slider, table of contents outline, bookmarks, pinch-to-zoom, jump-to-page, and full-text search.
+• Native Print & Share: Print via Android Print services or send the open PDF into any tool in one tap.
 
-15 OFFLINE PDF TOOLS
-• Merge & Reorder: Combine multiple PDFs, images, and text files into a single document with custom page ordering.
-• Split & Extract: Extract specific pages, page ranges, or divide multi-page documents into separate files.
-• Compress PDF: Reduce document file sizes with balanced, web, and high-compression presets.
-• Sign Documents: Apply clean digital signature stamps with signer name, approval reason, and timestamp onto PDF pages.
-• Protect & Encrypt: Secure confidential documents with 128-bit AES password protection and permission controls.
-• Watermark: Stamp custom text or image watermarks with adjustable opacity, rotation, and position.
-• Rotate Pages: Rotate individual or all pages by 90, 180, or 270 degrees.
-• Page Numbers: Add customizable page numbering and headers to documents.
-• Convert Formats:
-  - Image to PDF: Turn camera scans and gallery photos into multi-page PDFs.
-  - PDF to Images: Render PDF pages as crisp PNG or JPEG images.
-  - Text to PDF: Convert plain text, notes, CSV, and Markdown into formatted PDFs.
-  - PDF to Text: Extract selectable text and word statistics from PDF documents.
-  - HTML to PDF: Convert HTML markup and styled tables into clean PDFs.
-• Edit Metadata: Inspect and update document title, author, subject, and keywords.
-• Document Info Inspector: Inspect page format and dimensions, PDF version, security permissions, creation history, and copy or share a full report.
+21 OFFLINE PDF TOOLS
+• Markup & Draw: Draw with pen, translucent highlighter, directional arrows, boxes, and circles directly on pages.
+• Page Organizer: Visual grid to reorder, duplicate, rotate, delete, append PDFs, or insert blank, lined, and grid pages.
+• Merge PDF: Combine multiple PDFs in your preferred order.
+• Split & Extract: Save selected page ranges or export individual pages.
+• Compress PDF: Shrink file size with Max Quality, Balanced, and Compact presets.
+• Sign Documents: Draw reusable signatures and place them visually on any page.
+• Fill Forms & Annotate: Tap anywhere to place text, dates, checkmarks, crosses, and highlights.
+• Privacy Redact: Draw blackout boxes and permanently flatten sensitive pages so hidden text cannot be copied.
+• Crop Pages: Trim borders visually on one page or across the entire document.
+• Protect & Unlock: Encrypt PDFs with password protection or remove known passwords.
+• Watermark & Page Numbers: Add custom text watermarks and formatted page numbering headers or footers.
+• Rotate Pages: Rotate individual pages or entire documents in 90° steps.
+• Convert Formats: Image to PDF with scan filters & rotation, PDF to Images (PNG/JPEG), Text to PDF, PDF to Text, and HTML to PDF.
+• Document Info & Metadata: Inspect properties and edit title, author, subject, and keywords.
 
-PRIVACY & PERFORMANCE
-• 100% On-Device Processing: Works completely offline with no internet required. Your files never leave your device.
-• Seamless Workflow & Library: Open PDFs or share files directly from other apps, batch compress multiple PDFs, rotate or delete pages inside live thumbnail grid preview, auto-save exports to Downloads/PDFCraft, and organize files with search, sort, favorites, and bulk rename.
-• Adaptive Material 3 UI: Optimized for smartphones, tablets, foldables, and Android TV with D-pad navigation."
+LIBRARY, ORGANIZATION & PRIVACY
+• Folders, Color Tags & Starred Files: Keep PDFs organized with custom folders, tags, favorites, and bulk actions.
+• Customizable Hub & Home Shortcuts: Pin your favorite tools and jump right into Scan, Fill, Sign, or Merge.
+• 100% On-Device Processing: No account required, no cloud uploads, and standard Android Photo/Document Pickers with no broad storage permissions.
+• Adaptive Material 3 Design: Built for phones, foldables, tablets, and Android TV."
 es,Spanish,PDFCraft: Lector y Editor PDF,"Lector PDF offline con modo noche, lectura en voz alta, unir, comprimir y firma.","PDFCraft es un lector y kit de herramientas PDF privado y sin conexion, disenado para ver, convertir y gestionar documentos directamente en su dispositivo. Todas las operaciones se ejecutan localmente sin subir archivos a la nube, garantizando absoluta confidencialidad para sus documentos personales y profesionales.
 
 LECTOR PDF INTELIGENTE Y VOZ
@@ -37,7 +37,7 @@ LECTOR PDF INTELIGENTE Y VOZ
 • Navegacion y Busqueda Rapida: Desplacese por documentos extensos con el control deslizante, zoom tactil de hasta 4.5x, doble toque y busqueda de texto.
 • Imprimir y Compartir: Imprima directamente con los servicios de Android o comparta el documento en cualquier herramienta con un toque.
 
-15 HERRAMIENTAS PDF SIN CONEXION
+21 HERRAMIENTAS PDF SIN CONEXION
 • Unir y Reordenar: Combine multiples archivos PDF, imagenes y notas en un solo documento con orden personalizado.
 • Dividir y Extraer: Extraiga paginas seleccionadas, rangos especificos o separe documentos en archivos independientes.
 • Comprimir PDF: Reduzca el tamano de los archivos con ajustes preestablecidos de compresion rapida y equilibrada.
@@ -67,7 +67,7 @@ LECTEUR PDF INTELLIGENT & VOCAL
 • Navigation & Recherche Instantanee: Parcourez vos documents grace au curseur de pages interactif, zoom tactile jusqu'a 4.5x, zoom par double frappe et recherche de texte.
 • Impression & Partage: Imprimez directement via les services Android ou partagez le fichier vers vos outils en un instant.
 
-15 OUTILS PDF HORS LIGNE
+21 OUTILS PDF HORS LIGNE
 • Fusionner & Reorganiser: Assemblez plusieurs PDF, images et textes en un seul document avec ordre personnalise.
 • Diviser & Extraire: Extrayez des pages precises, des plages de pages ou scindez vos documents volumineux.
 • Compresser PDF: Reduisez le poids de vos fichiers grace aux profils d'optimisation equilibres et avances.
@@ -89,37 +89,32 @@ CONFIDENTIALITE & FLUIDITE
 • Traitement 100% Local: Fonctionne completement sans connexion internet. Vos donnees restent sur votre appareil.
 • Flux Fluide et Bibliothèque: Ouvrez ou partagez des PDF depuis d'autres applications, compressez par lots, pivotez ou supprimez des pages en aperçu grille, enregistrez automatiquement dans Downloads/PDFCraft et gérez vos favoris et renommages par lots.
 • Interface Adaptative Material 3: Conçue pour smartphones, tablettes, ecrans pliables et Android TV."
-de,German,PDFCraft: PDF-Reader & Tools,"Offline-PDF-Reader mit Nachtmodus, Vorlesen, Zusammenfügen, Komprimieren & mehr.","PDFCraft ist ein privater Offline-PDF-Reader und Dokumenten-Werkzeugkasten zur direkten Anzeige, Konvertierung und Verwaltung von PDF-Dateien auf Ihrem Gerat. Alle Vorgange laufen lokal ohne Cloud-Uploads ab, was vollstandige Vertraulichkeit fur Ihre personlichen und geschaflichen Unterlagen garantiert.
+de,German,PDFCraft: PDF-Reader & Tools,"Offline-PDF-Reader: markieren, ordnen, signieren, schwärzen, teilen & mehr.","PDFCraft ist ein privater Offline-PDF-Reader und ein Dokumenten-Studio zum Anzeigen, Kommentieren, Organisieren, Konvertieren und Schützen von PDF-Dateien direkt auf Ihrem Android-Gerät. Alle Vorgänge laufen lokal ohne Cloud-Uploads ab.
 
-INTELLIGENTER PDF-READER & SPRACHAUSGABE
-• Augenschonende Lesemodi: Wechseln Sie nahtlos zwischen Standard-Tag, Dunkel-Nacht-Invertierung und Warm-Sepia-Filtern.
-• Offline-Vorlesefunktion: Horen Sie sich PDF-Seiten freihandig uber die gerateinterne Text-in-Sprache-Synthese an.
-• Schnelle Navigation & Suche: Blattern Sie durch Dokumente mit dem interaktiven Schieberegler, Zoom bis 4.5x, Doppeltipp-Zoom und Volltextsuche.
-• Drucken & Teilen: Drucken Sie direkt uber Android-Druckdienste oder leiten Sie PDFs mit einem Tippen weiter.
+KOMFORTABLER PDF-READER
+• Lesemodi: Tag-, Nacht- (Invertiert) und Sepia-Ansicht für entspanntes Lesen.
+• Doppelseiten & Auto-Scroll: 1- oder 2-Seiten-Ansicht sowie flüssiges automatisches Scrollen (Langsam, Mittel, Schnell).
+• Offline-Vorlesefunktion: PDF-Seiten freihändig per Text-to-Speech anhören.
+• Schnelle Navigation: Seitenregler, Inhaltsverzeichnis, Lesezeichen, Zoom, Seitensprung und Volltextsuche.
+• Drucken & Teilen: Direkt über Android-Druckdienste drucken oder mit einem Tipp in jedes Werkzeug übernehmen.
 
-15 OFFLINE-PDF-WERKZEUGE
-• Zusammenfuhren & Sortieren: Kombinieren Sie mehrere PDFs, Bilder und Textdateien in gewunschter Reihenfolge.
-• Teilen & Extrahieren: Extrahieren Sie ausgewahlte Seiten, Seitenbereiche oder teilen Sie mehrseitige Dokumente auf.
-• PDF Komprimieren: Reduzieren Sie die Dateigrose mit voreingestellten, verlustarmen Profilen.
-• Dokumente Signieren: Fügen Sie digitale Signaturstempel mit Namen, Grund und Zeitstempel direkt in PDF-Seiten ein.
-• Schutzen & Verschlusseln: Sichern Sie Dokumente mit 128-Bit-AES-Passwortschutz und Berechtigungen.
-• Wasserzeichen: Versehen Sie Seiten mit individuellem Textwasserzeichen inklusive Drehung und Transparenz.
-• Seiten Drehen: Richten Sie einzelne oder alle Seiten um 90, 180 oder 270 Grad aus.
-• Seitenzahlen: Fugen Sie anpassbare Seitennummerierungen und Kopfzeilen hinzu.
-• Formate Konvertieren:
-  - Bild zu PDF: Wandeln Sie Fotos und Kameraschnittbilder in mehrseitige PDFs um.
-  - PDF zu Bildern: Exportieren Sie Seiten als hochauflosende PNG- oder JPEG-Grafiken.
-  - Text zu PDF: Formatieren Sie Notizen, CSV-Tabellen und Markdown-Texte in saubere PDFs.
-  - PDF zu Text: Extrahieren Sie bearbeitbaren Text und Wortstatistiken aus PDF-Dateien.
-  - HTML zu PDF: Wandeln Sie HTML-Code und Web-Tabellen in strukturierte Dokumente um.
-• Metadaten Bearbeiten: Verwalten Sie Titel, Autor, Thema und Suchbegriffe.
-• Dokument-Info-Inspektor: Prüfen Sie Seitenformat, Abmessungen, PDF-Version, Sicherheitsrechte und Erstellungsverlauf inkl. Berichtsexport.
+21 OFFLINE-PDF-WERKZEUGE
+• Markieren & Zeichnen: Freihandstift, Textmarker, Pfeile, Rahmen und Kreise direkt auf PDF-Seiten.
+• Seiten-Organizer: Visuelles Raster zum Umordnen, Duplizieren, Drehen, Löschen, Anhängen und Einfügen leerer, linierter oder karierter Seiten.
+• Zusammenführen & Teilen: Mehrere PDFs kombinieren oder Seitenbereiche extrahieren.
+• PDF komprimieren: Dateigröße mit drei Qualitätsprofilen reduzieren.
+• Signieren & Formulare ausfüllen: Unterschriften zeichnen und platzieren; Text, Datum, Häkchen und Markierungen einfügen.
+• Schwärzen & Zuschneiden: Sensible Bereiche dauerhaft schwärzen und glätten sowie Ränder visuell beschneiden.
+• Schützen & Entsperren: Passwortschutz hinzufügen oder bekannte Passwörter entfernen.
+• Wasserzeichen, Seitenzahlen & Drehen: Individuelle Texte, Kopf-/Fußzeilen und 90°-Drehungen.
+• Formate konvertieren: Bild zu PDF (mit Scan-Filtern), PDF zu Bildern, Text zu PDF, PDF zu Text und HTML zu PDF.
+• Dokumentinfo & Metadaten: Eigenschaften prüfen sowie Titel, Autor, Thema und Stichwörter bearbeiten.
 
-DATENSCHUTZ & LEISTUNG
-• 100% Auf dem Gerat: Funktioniert vollstandig offline ohne Internetverbindung.
-• Nahtloser Workflow & Bibliothek: Öffnen oder teilen Sie PDFs direkt aus anderen Apps, komprimieren Sie Stapel, drehen oder löschen Sie Seiten in der Rastervorschau, speichern Sie automatisch in Downloads/PDFCraft und nutzen Sie Suche, Favoriten & Stapelumbenennung.
-• Material 3 Oberflache: Prazise angepasst an Smartphones, Tablets, Foldables und Android TV mit D-Pad-Unterstutzung."
-zh,Chinese (Simplified),PDFCraft: 离线PDF阅读器与工具箱,100%离线PDF阅读器与15款工具：夜间护眼、语音朗读、合并、拆分、压缩与签章,"PDFCraft 是一款注重隐私的本地离线 PDF 阅读器与多功能文档工具箱，专为在设备端直接查看、转换和管理 PDF 文件而设计。所有操作完全在本地运行，绝不上传云端，确保个人与商业文档的绝对私密与安全。
+BIBLIOTHEK & DATENSCHUTZ
+• Ordner, Farb-Tags & Favoriten: Dokumente übersichtlich mit benutzerdefinierten Ordnern und Tags verwalten.
+• 100 % lokal auf dem Gerät: Kein Konto, kein Cloud-Upload, Standard-Android-Dateiauswahl.
+• Adaptives Material 3 Design: Optimiert für Smartphones, Foldables, Tablets und Android TV."
+zh,Chinese (Simplified),PDFCraft: 离线PDF阅读器与工具箱,100%离线PDF阅读器与21款工具：夜间护眼、语音朗读、合并、拆分、压缩与签章,"PDFCraft 是一款注重隐私的本地离线 PDF 阅读器与多功能文档工具箱，专为在设备端直接查看、转换和管理 PDF 文件而设计。所有操作完全在本地运行，绝不上传云端，确保个人与商业文档的绝对私密与安全。
 
 智能 PDF 阅读与语音朗读
 • 护眼阅读模式：自由切换标准日间模式、深色夜间反色模式以及温润护眼羊皮纸模式。
@@ -127,7 +122,7 @@ zh,Chinese (Simplified),PDFCraft: 离线PDF阅读器与工具箱,100%离线PDF�
 • 流畅导航与即时搜索：配备交互式滑动选页滑块、双指缩放（高达 4.5 倍）、双击自适应缩放以及全文即时搜索。
 • 原生打印与分享：支持 Android 原生打印服务，或一键将正在阅读的文档导入到其他工具中处理。
 
-15 种离线实用 PDF 工具
+21 种离线实用 PDF 工具
 • 合并与重新排序：将多个 PDF、图片与文本文件按自定义页面顺序合并为一个文档。
 • 拆分与页面提取：按指定页码、页面范围拆分或将长篇文档拆分为独立文件。
 • 压缩 PDF：提供平衡压缩、网页压缩与深度压缩档位，大幅缩减文件体积。
@@ -149,7 +144,7 @@ zh,Chinese (Simplified),PDFCraft: 离线PDF阅读器与工具箱,100%离线PDF�
 • 100% 本地运算：完全不需要连接网络，文件全程不离开您的设备。
 • 高效工作流与文档库：支持从其他应用直接打开或分享 PDF/图片，支持批量压缩、缩略图网格实时旋转与删除页面、自动保存至 Downloads/PDFCraft，并提供搜索、排序、收藏与批量重命名管理。
 • Material 3 现代化界面：针对手机、平板、折叠屏及 Android TV 遥控器操作进行了全面适配与优化。"
-ja,Japanese,PDFCraft: PDFリーダー＆編集ツール,夜間モード・音声読み上げ・15種の編集機能対応の完全オフラインPDFリーダー＆ツール,"PDFCraftは、端末上で直接ドキュメントを閲覧・変換・管理できる完全オフラインのプライベートPDFリーダー＆ツールキットです。すべての処理はデバイス内で完結し、クラウドへのアップロードは一切行われないため、重要な個人情報や仕事書類の機密性が安全に保護されます。
+ja,Japanese,PDFCraft: PDFリーダー＆編集ツール,夜間モード・音声読み上げ・21種の編集機能対応の完全オフラインPDFリーダー＆ツール,"PDFCraftは、端末上で直接ドキュメントを閲覧・変換・管理できる完全オフラインのプライベートPDFリーダー＆ツールキットです。すべての処理はデバイス内で完結し、クラウドへのアップロードは一切行われないため、重要な個人情報や仕事書類の機密性が安全に保護されます。
 
 高機能PDFリーダー＆音声読み上げ
 • 快適な読書モード: 標準デイモード、暗所用の夜間ダークモード、目に優しい温かみのあるセピアモードを瞬時に切り替え。
@@ -157,7 +152,7 @@ ja,Japanese,PDFCraft: PDFリーダー＆編集ツール,夜間モード・音声
 • 快適なナビゲーション＆全文検索: ページスライダーでの高速移動、最大4.5倍までのピンチズーム、ダブルタップ拡大、高速テキスト検索に対応。
 • 印刷＆共有: Android標準印刷機能による直接印刷や、他のアプリへのワンタップ共有に対応。
 
-15種類のオフラインPDFツール
+21種類のオフラインPDFツール
 • 結合と並べ替え: 複数のPDF、画像、テキストを自由な順序で1つのドキュメントに結合。
 • 分割とページ抽出: 指定ページや範囲を取り出し、個別ファイルとして保存・分割。
 • PDF圧縮: 用途に応じたプリセットで品質を保ちながらファイル容量を削減。
@@ -217,7 +212,7 @@ LEITOR INTELIGENTE E LEITURA POR VOZ
 • Navegacao e Busca Rapida: Navegue por documentos longos com o controle deslizante, zoom de ate 4.5x, duplo toque e busca textual imediata.
 • Imprimir e Compartilhar: Imprima diretamente pelos servicos do Android ou envie o PDF aberto para outras ferramentas com um unico toque.
 
-15 FERRAMENTAS PDF OFFLINE
+21 FERRAMENTAS PDF OFFLINE
 • Juntar e Reordenar: Combine multiplos arquivos PDF, imagens e textos em um unico documento com organizacao personalizada.
 • Dividir e Extrair: Extraia paginas especificas, intervalos de paginas ou divida documentos extensos em partes menores.
 • Comprimir PDF: Reduza o tamanho dos arquivos com perfis predefinidos de alta eficiencia.
@@ -247,7 +242,7 @@ ru,Russian,PDFCraft: PDF Ридер и Утилиты,"Офлайн PDF риде
 • Быстрая навигация и поиск: листайте многостраничные файлы удобным ползунком, масштабируйте до 4.5x, используйте двойное касание и мгновенный поиск по тексту.
 • Печать и экспорт: отправляйте документы на печать через службы Android или делитесь файлами в один клик.
 
-15 НАДЕЖНЫХ ОФЛАЙН-ИНСТРУМЕНТОВ
+21 НАДЕЖНЫХ ОФЛАЙН-ИНСТРУМЕНТОВ
 • Объединение и сортировка: собирайте несколько PDF, изображений и текстовых заметок в единый документ с нужным порядком страниц.
 • Разделение и извлечение: извлекайте выбранные страницы или диапазоны, разделяя документ на отдельные файлы.
 • Сжатие PDF: уменьшайте размер документов без потери читаемости благодаря сбалансированным профилям сжатия.
@@ -277,7 +272,7 @@ LETTORE PDF INTELLIGENTE E LETTURA VOCALE
 • Navigazione Rapida e Ricerca: Scorri tra i documenti con il cursore interattivo delle pagine, zoom fino a 4.5x, doppio tocco e ricerca testuale immediata.
 • Stampa e Condivisione: Stampa direttamente tramite i servizi Android o condividi il documento aperto in qualsiasi app in un istante.
 
-15 STRUMENTI PDF OFFLINE
+21 STRUMENTI PDF OFFLINE
 • Unisci e Riordina: Combina piu file PDF, immagini e testi in un singolo documento con ordinamento personalizzato.
 • Dividi ed Estrai: Estrai pagine specifiche, intervalli di pagine o separa documenti corposi in file indipendenti.
 • Comprimi PDF: Riduci le dimensioni dei file preservando la qualita visiva grazie a profili bilanciati.
@@ -307,7 +302,7 @@ ar,Arabic,PDFCraft: قارئ وأدوات PDF,قارئ PDF بدون إنترنت
 • تصفح وبحث فوري: تنقل بين الصفحات باستخدام شريط التمرير السريع، مع تكبير حتى 4.5x باللمس والتكبير بنقرتين والبحث النصي السريع.
 • طباعة ومشاركة فورية: اطبع المستندات مباشرة عبر خدمات أندرويد أو شارك الملف في تطبيقاتك بنقرة واحدة.
 
-15 أداة PDF متقدمة بدون إنترنت
+21 أداة PDF متقدمة بدون إنترنت
 • دمج وترتيب الصفحات: ادمج عدة ملفات PDF وصور ونصوص في مستند واحد مع تخصيص ترتيب الصفحات بالكامل.
 • تقسيم واستخراج: استخرج صفحات محددة أو نطاقات معينة وقسم الملفات الكبيرة إلى مستندات منفصلة.
 • ضغط ملفات PDF: قلل حجم المستندات مع الحفاظ على وضوحها عبر خيارات ضغط متوازنة.
@@ -337,7 +332,7 @@ hi,Hindi,PDFCraft: ऑफ़लाइन PDF रीडर,"ऑफ़लाइन
 • तेज़ नेविगेशन और सर्च: स्मूद पेज स्लाइडर, 4.5x पिंच ज़ूम, डबल टैप ज़ूम और तत्काल टेक्स्ट सर्च का आनंद लें।
 • प्रिंट और शेयर: Android प्रिंट सेवाओं के माध्यम से सीधे प्रिंट करें या किसी भी ऐप पर तुरंत शेयर करें।
 
-15 उपयोगी ऑफ़लाइन PDF टूल्स
+21 उपयोगी ऑफ़लाइन PDF टूल्स
 • मर्ज और रीऑर्डर: कई PDF, फोटो और टेक्स्ट फाइलों को अपनी पसंद के क्रम में एक सिंगल फाइल में जोड़ें।
 • स्प्लिट और एक्सट्रैक्ट: चुनिंदा पेज या पेज रेंज को अलग करें या बड़े डॉक्यूमेंट को कई फाइलों में बांटें।
 • PDF कंप्रेस करें: उच्च गुणवत्ता बनाए रखते हुए डॉक्यूमेंट का फाइल साइज़ काफी कम करें।
@@ -367,7 +362,7 @@ SLIMME PDF-LEZER & VOORLEESFUNCTIE
 • Snelle Navigatie & Zoeken: Blader vlot met de paginaschuifregelaar, zoom in tot 4.5x, dubbeltik om te vergroten en doorzoek direct de volledige tekst.
 • Direct Afdrukken & Delen: Druk rechtstreeks af via Android-afdrukservices of stuur het PDF-bestand met een tik door naar andere apps.
 
-15 KRACHTIGE OFFLINE PDF-TOOLS
+21 KRACHTIGE OFFLINE PDF-TOOLS
 • Samenvoegen & Herordenen: Combineer meerdere PDF's, afbeeldingen en teksten tot een enkel document in de gewenste volgorde.
 • Splitsen & Extraheren: Haal specifieke pagina's of paginabereiken uit documenten of splits grote bestanden op.
 • PDF Comprimeren: Verklein de bestandsgrootte aanzienlijk met behoud van heldere weergave.
@@ -397,7 +392,7 @@ INTELIGENTNY CZYTNIK PDF I CZYTANIE GŁOSOWE
 • Szybka Nawigacja i Wyszukiwanie: Przeglądaj dokumenty za pomocą suwaka stron, powiększaj gestem do 4.5x, używaj podwójnego stuknięcia i natychmiastowego wyszukiwania tekstu.
 • Drukuj i Udostępniaj: Drukuj bezpośrednio za pomocą usług Androida lub udostępniaj plik jednym kliknięciem.
 
-15 NARZĘDZI PDF OFFLINE
+21 NARZĘDZI PDF OFFLINE
 • Łączenie i Zmiana Kolejności: Scalaj wiele plików PDF, obrazów i tekstów w jeden dokument z własnym układem stron.
 • Dzielenie i Wyodrębnianie: Wyciągaj wybrane strony, zakresy stron lub dziel obszerne pliki na mniejsze części.
 • Kompresja PDF: Zmniejszaj rozmiar plików przy zachowaniu wysokiej czytelności tekstu i grafiki.
@@ -427,7 +422,7 @@ AKILLI PDF OKUYUCU VE SESLİ OKUMA
 • Hızlı Gezinme ve Arama: Sayfa kaydırıcı, 4.5x'e kadar dokunmatik yakınlaştırma, çift dokunuşla büyütme ve anında metin araması ile belgeleri kolayca tarayın.
 • Yazdırma ve Paylaşma: Android yazdırma hizmetleriyle doğrudan yazdırın veya açık belgeyi tek dokunuşla paylaşın.
 
-15 ÇEVRİMDIŞI PDF ARACI
+21 ÇEVRİMDIŞI PDF ARACI
 • Birleştirme ve Sıralama: Birden fazla PDF, görsel ve metin dosyasını dilediğiniz sayfa sırasıyla tek bir belgede toplayın.
 • Bölme ve Sayfa Çıkarma: Belirli sayfaları veya aralıkları ayıklayın, büyük belgeleri bağımsız dosyalara bölün.
 • PDF Sıkıştırma: Dosya boyutlarını görsel kaliteyi koruyarak dengeli profillerle küçültün.
@@ -457,7 +452,7 @@ TRÌNH ĐỌC PDF THÔNG MINH & ĐỌC VĂN BẢN (TTS)
 • Điều Hướng Nhanh & Tìm Kiếm: Kéo trang mượt mà bằng thanh trượt, thu phóng 2 ngón tay lên đến 4.5x, chạm đúp để phóng to và tìm kiếm từ ngữ tức thì.
 • In Ấn & Chia Sẻ Nhanh: In tài liệu trực tiếp qua dịch vụ Android Print hoặc chia sẻ sang các ứng dụng khác chỉ với một chạm.
 
-15 CÔNG CỤ PDF NGOẠI TUYẾN TOÀN DIỆN
+21 CÔNG CỤ PDF NGOẠI TUYẾN TOÀN DIỆN
 • Ghép & Sắp Xếp Trang: Hợp nhất nhiều file PDF, hình ảnh và văn bản thành một tập tin duy nhất với thứ tự tùy chỉnh.
 • Tách & Trích Xuất: Tách các trang đã chọn, khoảng trang cụ thể hoặc chia nhỏ tài liệu dung lượng lớn.
 • Nén PDF Giảm Dung Lượng: Thu nhỏ kích thước tệp đáng kể với các tùy chọn nén thông minh giữ trọn độ nét.
@@ -487,7 +482,7 @@ PEMBACA PDF PINTAR & SUARA TEKS
 • Navigasi Cepat & Pencarian: Telusuri halaman panjang dengan slider responsif, cubit untuk zoom hingga 4.5x, ketuk dua kali, dan pencarian kata instan.
 • Cetak & Bagikan: Cetak dokumen langsung lewat layanan cetak Android atau bagikan ke aplikasi lain dengan sekali ketuk.
 
-15 ALAT PDF OFFLINE LENGKAP
+21 ALAT PDF OFFLINE LENGKAP
 • Gabung & Atur Ulang: Satukan beberapa file PDF, gambar, dan catatan teks menjadi satu file dengan urutan halaman sesuai keinginan.
 • Pisahkan & Ekstrak: Ambil halaman tertentu, rentang nomor halaman, atau pisahkan dokumen besar menjadi file mandiri.
 • Kompres PDF: Kecilkan ukuran file dengan profil kompresi seimbang dan hemat memori.
@@ -517,7 +512,7 @@ th,Thai,PDFCraft: อ่านและจัดการ PDF,โปรแกร
 • เลื่อนดูและค้นหาได้รวดเร็ว: เลื่อนเปลี่ยนหน้าอย่างง่ายดายด้วยแถบเลื่อน ซูมขยายได้สูงสุด 4.5 เท่า แตะสองครั้งเพื่อขยาย และค้นหาข้อความได้ทันที
 • สั่งพิมพ์และแชร์: สั่งพิมพ์โดยตรงผ่านระบบของ Android หรือส่งต่อเอกสารไปยังแอปอื่นได้ในสัมผัสเดียว
 
-15 เครื่องมือ PDF ออฟไลน์ครบครัน
+21 เครื่องมือ PDF ออฟไลน์ครบครัน
 • รวมไฟล์และจัดลำดับหน้า: นำไฟล์ PDF หลายไฟล์ รูปภาพ และข้อความมารวมเป็นเอกสารเดียวพร้อมจัดเรียงหน้าตามต้องการ
 • แยกไฟล์และดึงหน้าเอกสาร: เลือกดึงเฉพาะหน้าที่ต้องการ กำหนดช่วงหน้า หรือแบ่งเอกสารออกเป็นไฟล์ย่อย
 • บีบอัด PDF: ลดขนาดไฟล์เอกสารให้เล็กลงโดยยังคงความคมชัดของตัวอักษรและรูปภาพ
@@ -547,7 +542,7 @@ SMART PDF-LASARE & ROSTUPPLASNING
 • Snabb Navigering & Sokning: Bladdra smidigt med sidreglaget, nyp for att zooma upp till 4.5x, dubbelklicka for forstoring och sok i hela dokumentet.
 • Skriv Ut & Dela: Skriv ut direkt via Androids utskriftstjanster eller dela dokumentet vidare med ett tryck.
 
-15 KRAFTFULLA OFFLINE-VERKTYG
+21 KRAFTFULLA OFFLINE-VERKTYG
 • Sammanfoga & Ordna Om: Slå ihop flera PDF-filer, bilder och textanteckningar i valfri ordning till ett dokument.
 • Dela Upp & Extrahera: Plocka ut utvalda sidor, sidintervall eller dela upp stora filer i mindre delar.
 • Komprimera PDF: Minska filstorleken effektivt med bibehallen skarp text och grafik.
@@ -577,7 +572,7 @@ SMART PDF-LESER MED TALE
 • Rask Navigasjon og Sok: Bla uanstrengt med sideskyveren, zoom inn opptil 4.5x, dobbelttrykk for a forstorre og finn ord med raskt tekstsok.
 • Utskrift og Deling: Skriv ut direkte via Android-utskrift eller videresend filen til andre apper med ett trykk.
 
-15 PRAKTISKE OFFLINE-VERKTOY
+21 PRAKTISKE OFFLINE-VERKTOY
 • Sla Sammen og Endre Rekkefolge: Kombiner flere PDF-filer, bilder og tekster til ett samlet dokument.
 • Splitt og Hent Ut: Hent ut bestemte sider eller del opp store dokumenter i selvstendige filer.
 • Komprimer PDF: Reduser filstorrelsen med smarte forhandsinnstillinger uten a ofre lesbarheten.
@@ -607,7 +602,7 @@ INTELLIGENT PDF-LÆSER & TALE
 • Hurtig Navigation & Søgning: Rul ubesværet gennem siderne, zoom op til 4.5x, brug dobbelttryk og søg i hele teksten.
 • Udskriv & Del: Udskriv direkte via Android-udskrivning eller videresend filer med et enkelt tryk.
 
-15 PRAKTISKE OFFLINE-VÆRKTØJER
+21 PRAKTISKE OFFLINE-VÆRKTØJER
 • Flet & Omorganiser: Saml flere PDF-filer, billeder og tekstfiler i et dokument med brugerdefineret rækkefølge.
 • Opdel & Udtræk: Udsondr udvalgte sider eller opdel store dokumenter i separate filer.
 • Komprimer PDF: Formindsk filstørrelsen med bevarelse af skarp tekst og billedkvalitet.
@@ -637,7 +632,7 @@ fi,Finnish,PDFCraft: PDF-lukija & editori,"Offline-PDF-lukija: yötila, ääneen
 • Nopea Selaus & Haku: Liiku sulavasti sivujen välillä, suurenna jopa 4.5x, kaksoisnapauta zoomataksesi ja etsi sanoja tekstistä.
 • Tulosta & Jaa: Tulosta vaivattomasti Android-tulostuspalveluilla tai jaa tiedosto eteenpäin yhdellä napautuksella.
 
-15 MONIPUOLISTA OFFLINE-TYÖKALUA
+21 MONIPUOLISTA OFFLINE-TYÖKALUA
 • Yhdistä & Järjestä: Kokoa useita PDF-tiedostoja, kuvia ja tekstejä yhdeksi tiedostoksi haluamassasi järjestyksessä.
 • Jaa & Pura Sivuja: Erottele valitut sivut tai pilko laajat asiakirjat itsenäisiksi tiedostoiksi.
 • Pakkaa PDF: Pienennä tiedostokokoa tehokkaasti säilyttäen samalla hyvän luettavuuden.
@@ -667,7 +662,7 @@ CHYTRÝ PDF PROHLÍŽEČ S HLASOVÝM ČTENÍM
 • Plynulá Navigace a Vyhledávání: Procházejte stránky posuvníkem, přibližujte až 4.5x gestem i dvojitým poklepáním a okamžitě vyhledávejte v textu.
 • Tisk a Sdílení: Tiskněte přímo pomocí služeb Androidu nebo dokument jedním klepnutím sdílejte do jiných aplikací.
 
-15 SPOLEHLIVÝCH OFFLINE NÁSTROJŮ
+21 SPOLEHLIVÝCH OFFLINE NÁSTROJŮ
 • Sloučení a Uspořádání: Spojte více PDF souborů, obrázků i textů do jednoho dokumentu s vlastním pořadím stránek.
 • Rozdělení a Extrakce: Vyjměte vybrané stránky, rozsahy stránek nebo rozdělte objemný soubor na menší části.
 • Komprese PDF: Zmenšete velikost souborů s vyváženým zachováním ostrosti textu a grafiky.
@@ -697,7 +692,7 @@ INTELLIGENS PDF-OLVASÓ ÉS FELOLVASÁS
 • Gyors Lapozás és Keresés: Böngésszen kényelmesen az oldalsúrolóval, nagyítson akár 4.5x-es méretig, és keressen azonnal a szövegben.
 • Nyomtatás és Megosztás: Nyomtasson közvetlenül az Android nyomtatási szolgáltatásaival, vagy ossza meg a fájlt egyetlen érintéssel.
 
-15 PRAKTIKUS OFFLINE PDF-ESZKÖZ
+21 PRAKTIKUS OFFLINE PDF-ESZKÖZ
 • Egyesítés és Átrendezés: Vonjon össze több PDF-fájlt, fényképet és szöveget egyetlen dokumentummá tetszőleges sorrendben.
 • Felosztás és Oldalkivonás: Vegyen ki kiválasztott oldalakat vagy bontson szét nagy dokumentumokat különálló fájlokra.
 • PDF Tömörítés: Csökkentse a fájlméretet látványos minőségromlás nélkül.
@@ -727,7 +722,7 @@ CITITOR PDF INTELIGENT SI CITIRE VOCALA
 • Navigare si Cautare Rapida: Parcurgeti paginile cu ajutorul glisorului fluid, mariti pana la 4.5x, dubla atingere si cautare rapida in text.
 • Imprimare si Trimitere: Imprimati direct prin serviciile Android sau trimiteti documentul deschis catre alte aplicatii cu o atingere.
 
-15 INSTRUMENTE PDF OFFLINE COMPLETE
+21 INSTRUMENTE PDF OFFLINE COMPLETE
 • Imbinare si Reordonare: Combinati mai multe fisiere PDF, imagini si notite intr-un singur document cu ordonare flexibila.
 • Divizare si Extragere: Extrageti pagini selectate, intervale de pagini sau separati fisierele voluminoase.
 • Comprimare PDF: Reduceti considerabil dimensiunea fisierului pastrand claritatea textului si a imaginilor.
@@ -757,7 +752,7 @@ el,Greek,PDFCraft: Αναγνώστης & PDF,"Offline ανάγνωση PDF με
 • Γρήγορη Πλοήγηση & Αναζήτηση: Περιηγηθείτε με το ρυθμιστικό σελίδων, μεγέθυνση έως 4.5x, διπλό πάτημα και άμεση αναζήτηση κειμένου.
 • Εκτύπωση & Κοινή Χρήση: Εκτυπώστε απευθείας μέσω των υπηρεσιών του Android ή μοιραστείτε αρχεία με ένα πάτημα.
 
-15 ΕΡΓΑΛΕΙΑ PDF ΕΚΤΟΣ ΣΥΝΔΕΣΗΣ
+21 ΕΡΓΑΛΕΙΑ PDF ΕΚΤΟΣ ΣΥΝΔΕΣΗΣ
 • Συγχώνευση & Αναδιάταξη: Ενώστε πολλαπλά αρχεία PDF, εικόνες και κείμενα σε ένα ενιαίο έγγραφο με προσαρμοσμένη σειρά.
 • Διαχωρισμός & Εξαγωγή: Απομονώστε συγκεκριμένες σελίδες ή χωρίστε μεγάλα έγγραφα σε ξεχωριστά αρχεία.
 • Συμπίεση PDF: Μειώστε το μέγεθος των εγγράφων διατηρώντας παράλληλα την ευκρίνεια.
@@ -787,7 +782,7 @@ he,Hebrew,PDFCraft: קורא וכלי PDF,"קורא PDF לא מקוון עם מ�
 • ניווט וחיפוש מהיר: דפדפו בקלות עם סרגל העמודים, הגדילו עד פי 4.5, השתמשו בהקשה כפולה ובצעו חיפוש טקסט מיידי.
 • הדפסה ושיתוף: הדפיסו ישירות דרך שירותי Android או שתפו את המסמך בלחיצה אחת.
 
-15 כלי PDF מתקדמים ללא חיבור רשת
+21 כלי PDF מתקדמים ללא חיבור רשת
 • מיזוג וסידור עמודים: אחדו מספר קובצי PDF, תמונות והערות למסמך אחד בסדר הרצוי.
 • פיצול וחילוץ: חלצו עמודים נבחרים או טווחי עמודים וחלקו מסמכים ארוכים לקבצים נפרדים.
 • דחיסת PDF: הקטינו את גודל הקבצים תוך שמירה על איכות וחדות הקריאה.
@@ -817,7 +812,7 @@ uk,Ukrainian,PDFCraft: PDF Рідер та Утиліти,"Офлайн PDF рі
 • Швидка Навігація та Пошук: Гортайте сторінки інтерактивним повзунком, масштабуйте до 4.5x, використовуйте подвійний дотик та миттєвий пошук тексту.
 • Друк та Поширення: Друкуйте напряму через служби Android або надсилайте відкритий документ в один дотик.
 
-15 ЗРУЧНИХ ОФЛАЙН-ІНСТРУМЕНТІВ
+21 ЗРУЧНИХ ОФЛАЙН-ІНСТРУМЕНТІВ
 • Об'єднання та Сортування: Збирайте кілька PDF, зображень і текстових файлів в один документ із налаштованим порядком сторінок.
 • Розділення та Витяг: Витягуйте обрані сторінки чи діапазони або діліть великі документи на окремі частини.
 • Стиснення PDF: Зменшуйте розмір файлів зі збереженням високої чіткості тексту.
@@ -877,7 +872,7 @@ MATALINONG PDF READER AT VOICE READING
 • Mabilis na Pag-navigate at Paghahanap: Mag-browse gamit ang page slider, mag-zoom hanggang 4.5x, double-tap zoom, at agarang paghahanap sa teksto.
 • Direktang Pag-print at Pagbahagi: Mag-print gamit ang Android Print o ibahagi ang dokumento sa isang pindot lang.
 
-15 NA OFFLINE PDF TOOLS
+21 NA OFFLINE PDF TOOLS
 • Pagsamahin at Isaayos: Pagsamahin ang maraming PDF, larawan, at teksto sa isang file na may sariling pagkakasunod-sunod ng pahina.
 • Hatiin at Kunin: Kumuha ng mga partikular na pahina o hatiin ang mahahabang dokumento sa magkakahiwalay na file.
 • I-compress ang PDF: Bawasan ang laki ng file habang pinapanatili ang malinaw na kalidad.
@@ -907,7 +902,7 @@ PEMBACA PDF PINTAR & BACAAN SUARA (TTS)
 • Navigasi Pantas & Carian: Semak dokumen dengan gelangsar halaman, zum cubit sehingga 4.5x, dwiketuk zum dan carian teks segera.
 • Cetak & Kongsi: Cetak terus melalui perkhidmatan Android Print atau kongsikan dokumen ke aplikasi lain dengan sekali sentuh.
 
-15 ALATAN PDF LUAR TALIAN
+21 ALATAN PDF LUAR TALIAN
 • Gabung & Susun Semula: Gabungkan beberapa fail PDF, gambar dan teks menjadi satu dokumen dengan susunan pilihan anda.
 • Pisah & Ekstrak: Ambil halaman terpilih atau bahagikan dokumen besar kepada beberapa fail berasingan.
 • Mampatkan PDF: Kecilkan saiz fail dokumen sambil mengekalkan kejelasan teks dan grafik.
@@ -937,7 +932,7 @@ ta,Tamil,PDFCraft: ஆஃப்லைன் PDF ரீடர்,"இரவு �
 • விரைவான வழிசெலுத்தல் மற்றும் தேடல்: பக்கங்களை ஸ்லைடர் மூலம் சுலபமாகத் திருப்புங்கள், 4.5x வரை பெரிதாக்குங்கள், உடனடியாக உரை தேடுங்கள்.
 • அச்சிடுதல் மற்றும் பகிர்தல்: ஆண்ட்ராய்டு அச்சுச் சேவை மூலம் நேரடியாக அச்சிடுங்கள் அல்லது ஒரே தொடுதலில் பகிருங்கள்.
 
-15 சக்திவாய்ந்த ஆஃப்லைன் PDF கருவிகள்
+21 சக்திவாய்ந்த ஆஃப்லைன் PDF கருவிகள்
 • இணைத்தல் மற்றும் வரிசைப்படுத்துதல்: பல PDF கோப்புகள், புகைப்படங்கள் மற்றும் உரைகளை நீங்கள் விரும்பும் வரிசையில் ஒன்றாக இணையுங்கள்.
 • பிரித்தல் மற்றும் பக்கங்களை எடுத்தல்: தேவையான பக்கங்களை மட்டும் தனியாகப் பிரிக்கவும் அல்லது பெரிய கோப்புகளைச் சிறியதாக மாற்றவும்.
 • PDF சுருக்குதல் (Compress): தெளிவு குறையாமல் கோப்பின் அளவை எளிதாகக் குறைக்கவும்.
@@ -967,7 +962,7 @@ te,Telugu,PDFCraft: ఆఫ్‌లైన్ PDF రీడర్,"రాత్�
 • వేగవంతమైన నావిగేషన్ & సెర్చ్: పేజీ స్లైడర్, 4.5x జూమ్, డబుల్ ట్యాప్ మరియు తక్షణ టెక్స్ట్ సెర్చ్ సదుపాయం.
 • ప్రింట్ & షేర్: Android ప్రింట్ ద్వారా నేరుగా ప్రింట్ చేయండి లేదా సులభంగా షేర్ చేయండి.
 
-15 శక్తివంతమైన ఆఫ్‌లైన్ PDF టూల్స్
+21 శక్తివంతమైన ఆఫ్‌లైన్ PDF టూల్స్
 • విలీనం & పేజీల క్రమం: బహుళ PDFలు, ఫోటోలు మరియు టెక్స్ట్‌లను మీకు నచ్చిన క్రమంలో ఒకే ఫైల్‌గా కలపండి.
 • విభజన & పేజీల సేకరణ: నిర్దిష్ట పేజీలను వేరు చేయండి లేదా పెద్ద డాక్యుమెంట్‌ను విడివిడిగా మార్చండి.
 • PDF కంప్రెస్: స్పష్టత తగ్గకుండా ఫైల్ పరిమాణాన్ని సమర్థవంతంగా తగ్గించండి.
@@ -997,7 +992,7 @@ mr,Marathi,PDFCraft: ऑफलाइन PDF वाचक,"नाईट मोड
 • जलद नेव्हिगेशन आणि शोध: पेज स्लाइडर, 4.5x पर्यंत झूम, डबल टॅप आणि जलद मजकूर शोध सुविधा.
 • प्रिंट आणि शेअर: Android प्रिंट सेवेद्वारे थेट प्रिंट करा किंवा एका स्पर्शाने शेअर करा.
 
-15 उपयुक्त ऑफलाइन PDF टूल्स
+21 उपयुक्त ऑफलाइन PDF टूल्स
 • विलीनीकरण आणि क्रमवारी: एकाधिक PDF, चित्रे आणि मजकूर एकाच फाइलमध्ये आपल्या पसंतीच्या क्रमाने जोडा.
 • विभाजन आणि पेजेस वेगळे करणे: ठराविक पृष्ठे निवडून वेगळी करा किंवा मोठी फाइल छोट्या भागांत विभागून घ्या.
 • PDF कॉम्प्रेस करा: मजकुराची गुणवत्ता कायम ठेवून फाइलचा आकार लक्षणीयरीत्या कमी करा.
@@ -1027,7 +1022,7 @@ gu,Gujarati,PDFCraft: ઑફલાઇન PDF રીડર,"નાઇટ મો�
 • ઝડપી નેવિગેશન અને સર્ચ: પેજ સ્લાઇડર, 4.5x ઝૂમ, ડબલ ટેપ અને ત્વરિત લખાણ શોધની સુવિધા.
 • પ્રિન્ટ અને શેર: Android પ્રિન્ટ દ્વારા સીધા પ્રિન્ટ કરો અથવા એક ક્લિકમાં શેર કરો.
 
-15 ઉપયોગી ઑફલાઇન PDF ટૂલ્સ
+21 ઉપયોગી ઑફલાઇન PDF ટૂલ્સ
 • મર્જ અને ક્રમબદ્ધ ગોઠવણી: બહુવિધ PDF, ફોટા અને ટેક્સ્ટને તમારી પસંદગીના ક્રમમાં એક જ ફાઇલમાં જોડો.
 • વિભાજન અને પેજ અલગ કરવા: ચોક્કસ પૃષ્ઠો અલગ કરો અથવા મોટી ફાઇલને નાના ભાગોમાં વહેંચો.
 • PDF કમ્પ્રેસ કરો: ગુણવત્તા જાળવી રાખીને ફાઇલનું કદ નોંધપાત્ર રીતે ઘટાડો.
@@ -1057,7 +1052,7 @@ kn,Kannada,PDFCraft: ಆಫ್‌ಲೈನ್ PDF ರೀಡರ್,"ರಾತ್�
 • ವೇಗದ ನ್ಯಾವಿಗೇಷನ್ ಮತ್ತು ಹುಡುಕಾಟ: ಪೇಜ್ ಸ್ಲೈಡರ್, 4.5x ಜೂಮ್, ಡಬಲ್ ಟ್ಯಾಪ್ ಮತ್ತು ತಕ್ಷಣದ ಪಠ್ಯ ಹುಡುಕಾಟ ಸೌಲಭ್ಯ.
 • ಮುದ್ರಣ ಮತ್ತು ಹಂಚಿಕೆ: Android ಮುದ್ರಣದ ಮೂಲಕ ನೇರವಾಗಿ ಮುದ್ರಿಸಿ ಅಥವಾ ಸುಲಭವಾಗಿ ಹಂಚಿಕೊಳ್ಳಿ.
 
-15 ಪ್ರಮುಖ ಆಫ್‌ಲೈನ್ PDF ಪರಿಕರಗಳು
+21 ಪ್ರಮುಖ ಆಫ್‌ಲೈನ್ PDF ಪರಿಕರಗಳು
 • ವಿಲೀನ ಮತ್ತು ಮರುಹೊಂದಿಸುವಿಕೆ: ಬಹು PDFಗಳು, ಫೋಟೋಗಳು ಮತ್ತು ಪಠ್ಯಗಳನ್ನು ನಿಮ್ಮಿಷ್ಟದ ಕ್ರಮದಲ್ಲಿ ಒಂದೇ ಫೈಲ್ ಆಗಿ ಜೋಡಿಸಿ.
 • ವಿಭಜನೆ ಮತ್ತು ಪುಟ ಪ್ರತ್ಯೇಕಿಸುವಿಕೆ: ನಿರ್ದಿಷ್ಟ ಪುಟಗಳನ್ನು ಬೇರ್ಪಡಿಸಿ ಅಥವಾ ದೊಡ್ಡ ಫೈಲ್‌ಗಳನ್ನು ಪ್ರತ್ಯೇಕ ಭಾಗಗಳಾಗಿ ವಿಂಗಡಿಸಿ.
 • PDF ಕಂಪ್ರೆಸ್: ಸ್ಪಷ್ಟತೆ ಕಳೆದುಕೊಳ್ಳದೆ ಫೈಲ್ ಗಾತ್ರವನ್ನು ಗಣನೀಯವಾಗಿ ಕಡಿಮೆ ಮಾಡಿ.
@@ -1087,7 +1082,7 @@ ml,Malayalam,PDFCraft: ഓഫ്‌ലൈൻ PDF റീഡർ,"നൈറ്റ�
 • വേഗതയേറിയ നാവിഗേഷനും തിരച്ചിലും: പേജ് സ്ലൈഡർ, 4.5x വരെ സൂം ചെയ്യൽ, തത്സമയ ടെക്സ്റ്റ് തിരച്ചിൽ എന്നിവ ലഭ്യമാണ്.
 • പ്രിന്റും പങ്കിടലും: Android പ്രിന്റ് വഴി നേരിട്ട് പ്രിന്റ് ചെയ്യുകയോ ലളിതമായി പങ്കിടുകയോ ചെയ്യാം.
 
-15 ഓഫ്‌ലൈൻ PDF ടൂളുകൾ
+21 ഓഫ്‌ലൈൻ PDF ടൂളുകൾ
 • ലയിപ്പിക്കലും ക്രമീകരിക്കലും: ഒന്നിലധികം PDF-കൾ, ചിത്രങ്ങൾ, കുറിപ്പുകൾ എന്നിവ ഇഷ്ടമുള്ള ക്രമത്തിൽ ഒന്നാക്കുക.
 • വിഭജനവും വേർതിരിക്കലും: ആവശ്യമായ പേജുകൾ മാത്രം വേർതിരിക്കുകയോ വലിയ ഫയലുകൾ വിഭജിക്കുകയോ ചെയ്യുക.
 • PDF കംപ്രസ് ചെയ്യുക: വ്യക്തത നഷ്ടപ്പെടാതെ ഫയൽ വലുപ്പം കാര്യക്ഷമമായി കുറയ്ക്കുക.
@@ -1117,7 +1112,7 @@ pa,Punjabi,PDFCraft: ਔਫਲਾਈਨ PDF ਰੀਡਰ,"ਨਾਈਟ ਮੋਡ
 • ਤੇਜ਼ ਨੇਵੀਗੇਸ਼ਨ ਅਤੇ ਖੋਜ: ਪੇਜ ਸਲਾਈਡਰ, 4.5x ਜ਼ੂਮ, ਡਬਲ ਟੈਪ ਅਤੇ ਤੁਰੰਤ ਸ਼ਬਦ ਖੋਜ ਦੀ ਸਹੂਲਤ।
 • ਪ੍ਰਿੰਟ ਅਤੇ ਸ਼ੇਅਰ: Android ਪ੍ਰਿੰਟ ਰਾਹੀਂ ਸਿੱਧਾ ਪ੍ਰਿੰਟ ਕਰੋ ਜਾਂ ਇੱਕ ਟੈਪ ਵਿੱਚ ਸ਼ੇਅਰ ਕਰੋ।
 
-15 ਉਪਯੋਗੀ ਔਫਲਾਈਨ PDF ਟੂਲ
+21 ਉਪਯੋਗੀ ਔਫਲਾਈਨ PDF ਟੂਲ
 • ਮਰਜ ਅਤੇ ਕ੍ਰਮਬੱਧ ਕਰਨਾ: ਕਈ PDF, ਤਸਵੀਰਾਂ ਅਤੇ ਨੋਟਸ ਨੂੰ ਆਪਣੀ ਪਸੰਦ ਦੇ ਕ੍ਰਮ ਵਿੱਚ ਇੱਕੋ ਫਾਈਲ ਵਿੱਚ ਜੋੜੋ।
 • ਵੰਡਣਾ ਅਤੇ ਪੇਜ ਵੱਖ ਕਰਨਾ: ਖਾਸ ਪੰਨੇ ਵੱਖ ਕਰੋ ਜਾਂ ਵੱਡੀ ਫਾਈਲ ਨੂੰ ਛੋਟੇ ਹਿੱਸਿਆਂ ਵਿੱਚ ਵੰਡੋ।
 • PDF ਕੰਪਰੈੱਸ: ਕੁਆਲਿਟੀ ਬਣਾਈ ਰੱਖਦੇ ਹੋਏ ਫਾਈਲ ਦਾ ਆਕਾਰ ਕਾਫ਼ੀ ਘਟਾਓ।
@@ -1147,7 +1142,7 @@ KISOMAJI BORA CHA PDF NA KUSOMA KWA SAUTI (TTS)
 • Urambazaji wa Haraka na Utafutaji: Pitia kurasa kwa kitelezi chepesi, kukuza hadi 4.5x, gusa mara mbili, na utafute maneno papo hapo.
 • Chapisha na Shiriki: Chapisha moja kwa moja kupitia huduma za Android au shiriki faili kwa mguso mmoja.
 
-ZANA 15 ZA PDF BILA MTANDAO
+ZANA 21 ZA PDF BILA MTANDAO
 • Unganisha na Panga Upya: Unganisha faili nyingi za PDF, picha na maandishi kuwa faili moja yenye mpangilio unaotaka.
 • Gawanya na Toa Kurasa: Tenganisha kurasa maalum au kata nyaraka kubwa kuwa faili ndogo zinazojitegemea.
 • Bana Ukubwa wa PDF (Compress): Punguza ukubwa wa faili huku ukidumisha ubora mzuri wa maandishi.
@@ -1177,7 +1172,7 @@ SLIM PDF-LESER MET VOORLEESFUNKSIE (TTS)
 • Vinnige Navigasie en Soektog: Blaai gladweg met die bladsyglyer, zoem tot 4.5x in, dubbeltik om te vergroot en soek dadelik na teks.
 • Druk en Deel: Druk direk via Android-drukdienste of deel die dokument met 'n enkele tik.
 
-15 VOLLEDIGE VANLYN PDF-GEREEDSKAP
+21 VOLLEDIGE VANLYN PDF-GEREEDSKAP
 • Voeg Saam en Herorden: Kombineer veelvuldige PDF's, beelde en tekste in 'n enkele leer in jou gekose volgorde.
 • Verdeel en Onttrek: Haal spesifieke bladsye uit of verdeel groot dokumente in afsonderlike leers.
 • Komprimeer PDF: Maak leers kleiner terwyl skerp leesbaarheid en beeldkwaliteit behoue bly.
@@ -1207,7 +1202,7 @@ bg,Bulgarian,PDFCraft: PDF Четец и Утилити,"Офлайн PDF чет
 • Бърза Навигация и Търсене: Прелиствайте с удобния плъзгач, увеличавайте до 4.5x, използвайте двойно докосване и бързо търсене в текста.
 • Печат и Споделяне: Печатайте директно чрез услугите на Android или препращайте файла с едно докосване.
 
-15 ПРАКТИЧНИ ОФЛАЙН PDF ИНСТРУМЕНТА
+21 ПРАКТИЧНИ ОФЛАЙН PDF ИНСТРУМЕНТА
 • Обединяване и Подреждане: Обединявайте няколко PDF файла, изображения и текстове в общ документ с персонализиран ред на страниците.
 • Разделяне и Извличане: Извличайте отделни страници или диапазони и разделяйте големи документи на по-малки части.
 • Компресиране на PDF: Намалявайте обема на файловете, запазвайки четимостта на текста и снимките.
@@ -1237,7 +1232,7 @@ PAMETNI PDF ČITAČ I ČITANJE NAGLAS (TTS)
 • Brza Navigacija i Pretraživanje: Pregledavajte stranice klizačem, povećavajte do 4.5x, koristite dvostruki dodir i trenutačno pretražujte tekst.
 • Ispis i Dijeljenje: Ispisujte izravno putem Android usluga ili podijelite dokument jednim dodirom.
 
-15 PRAKTIČNIH IZVANMREŽNIH PDF ALATA
+21 PRAKTIČNIH IZVANMREŽNIH PDF ALATA
 • Spajanje i Preslagivanje: Spojite više PDF datoteka, slika i bilješki u jedan cjeloviti dokument željenim redoslijedom.
 • Razdvajanje i Izdvajanje: Izvucite odabrane stranice ili podijelite opsežne datoteke na manje dijelove.
 • Sažimanje PDF-a: Smanjite veličinu datoteka uz očuvanje oštrine teksta i slika.
@@ -1267,7 +1262,7 @@ NUTIKAS PDF-LUGEJA JA ETTELUGEMINE (TTS)
 • Kiire Navigeerimine ja Otsing: Sirvige lehti mugava liuguriga, suurendage kuni 4.5x, topeltpuudutage ja otsige koheselt tekstist.
 • Printimine ja Jagamine: Printige otse Androidi teenuste kaudu või jagage dokumenti vaid ühe puudutusega.
 
-15 TÕHUSAT VÕRGUÜHENDUSETA TÖÖRIISTA
+21 TÕHUSAT VÕRGUÜHENDUSETA TÖÖRIISTA
 • Ühendamine ja Järjestamine: Liitke mitu PDF-i, pilti ja tekstifaili üheks dokumendiks soovitud lehekülgede järjekorras.
 • Poolitamine ja Väljavõtted: Eraldage valitud lehed või jagage mahukad dokumendid iseseisvateks failideks.
 • PDF-i Tihendamine: Vähendage faili mahtu, säilitades teksti ja piltide hea loetavuse.
@@ -1297,7 +1292,7 @@ VISS-VIENĀ PDF LASĪTĀJS UN BALSS LASĪŠANA (TTS)
 • Ātra Pārvietošanās un Meklēšana: Pārlūkojiet lapas ar ritinātāju, pietuviniet līdz 4.5x, veiciet dubultskāriena tālummaiņu un meklējiet tekstu.
 • Drukāšana un Kopīgošana: Drukājiet tieši, izmantojot Android drukāšanu, vai kopīgojiet failus ar vienu pieskārienu.
 
-15 JAUDĪGI BEZSAISTES PDF RĪKI
+21 JAUDĪGI BEZSAISTES PDF RĪKI
 • Apvienot un Pārkārtot: Apvienojiet vairākus PDF failus, attēlus un tekstus vienā dokumentā vēlamajā secībā.
 • Sadalīt un Iegūt Lapas: Izņemiet noteiktas lapas vai sadaliet apjomīgus dokumentus atsevišķās daļās.
 • PDF Saspiešana: Samaziniet faila izmēru, saglabājot teicamu lasāmību.
@@ -1327,7 +1322,7 @@ IŠMANUS PDF SKAITYTUVAS IR BALSO SKAITYMAS (TTS)
 • Greita Navigacija ir Paieška: Slinkite puslapius slankikliu, priartinkite iki 4.5x, dukart bakstelėkite ir ieškokite teksto visame faile.
 • Spausdinimas ir Bendrinimas: Spausdinkite tiesiogiai per Android spausdinimo paslaugas arba bendrinkite vienu paspaudimu.
 
-15 NAUDINGŲ OFFLINE PDF ĮRANKIŲ
+21 NAUDINGŲ OFFLINE PDF ĮRANKIŲ
 • Sujungimas ir Pertvarkymas: Sujunkite kelis PDF failus, nuotraukas ir užrašus į vieną dokumentą pasirinkta tvarka.
 • Padalijimas ir Išskyrimas: Išskirkite pasirinktus puslapius arba padalykite didelius dokumentus į atskirus failus.
 • PDF Glaudinimas: Sumažinkite failo dydį išlaikydami ryškų tekstą bei grafinius elementus.
@@ -1357,7 +1352,7 @@ sr,Serbian,PDFCraft: PDF Читач и Алати,"Офлајн PDF читач �
 • Брза Навигација и Претрага: Листајте странице клизачем, зумирајте до 4.5x, користите двоструки додир и тренутно претражујте текст.
 • Штампање и Дељење: Штампајте директно преко Android услуга или поделите документ једним додиром.
 
-15 КОРИСНИХ ОФЛАЈН PDF АЛАТА
+21 КОРИСНИХ ОФЛАЈН PDF АЛАТА
 • Спајање и Преуређивање: Спојите више PDF фајлова, слика и бележака у један документ жељеним редоследом.
 • Раздвајање и Извлачење: Издвојите изабране странице или поделите велике фајлове на засебне делове.
 • Компресија PDF-а: Смањите величину докумената уз очување оштрине текста и графике.
@@ -1387,7 +1382,7 @@ INTELIGENTNÁ PDF ČÍTAČKA S ČÍTANÍM NAHLAS (TTS)
 • Rýchla Navigácia a Vyhľadávanie: Pohodlne listujte posuvníkom strán, približujte až 4.5x, používajte dvojité klepnutie a okamžite hľadajte v texte.
 • Tlač a Zdieľanie: Tlačte priamo cez systémové služby Androidu alebo zdieľajte dokument jedným ťuknutím.
 
-15 SPOĽAHLIVÝCH OFFLINE NÁSTROJOV
+21 SPOĽAHLIVÝCH OFFLINE NÁSTROJOV
 • Spájanie a Usporiadanie: Zlúčte viacero PDF súborov, obrázkov a textov do jedného dokumentu s vlastným poradím strán.
 • Rozdelenie a Extrakcia: Vyberte určité strany alebo rozdeľte veľké dokumenty na samostatné súbory.
 • Kompresia PDF: Zmenšite veľkosť súborov pri zachovaní skvelej čitateľnosti.
@@ -1417,7 +1412,7 @@ PAMETNI PDF BRALNIK IN GLASNO BRANJE (TTS)
 • Hitra Navigacija in Iskanje: Udobno listajte z drsnikom strani, povečajte do 4.5x, uporabite dvojni dotik in hitro poiščite besede.
 • Tiskanje in Skupna Raba: Tiskajte neposredno prek storitev Android ali delite datoteko z enim samim dotikom.
 
-15 ZMOGLJIVIH OFFLINE ORODIJ
+21 ZMOGLJIVIH OFFLINE ORODIJ
 • Združevanje in Razvrščanje: Združite več PDF datotek, slik in besedil v enoten dokument po poljubnem vrstnem redu.
 • Razdelitev in Izločanje: Izločite določene strani ali razdelite obsežne dokumente na manjše samostojne datoteke.
 • Stiskanje PDF: Zmanjšajte velikost datotek ob ohranjanju ostrega besedila in grafike.
@@ -1447,7 +1442,7 @@ LECTOR PDF INTEL·LIGENT I LECTURA EN VEU ALTA (TTS)
 • Navegació i Cerca Ràpida: Desplaceu-vos amb el control lliscant de pàgines, feu zoom fins a 4.5x, doble toc i cerca instantània de text.
 • Imprimir i Compartir: Imprimiu directament mitjançant els serveis d'Android o compartiu el document amb un sol toc.
 
-15 EINES PDF COMPLETES FORA DE LÍNIA
+21 EINES PDF COMPLETES FORA DE LÍNIA
 • Unir i Reordenar: Combineu múltiples fitxers PDF, imatges i textos en un sol document amb ordre personalitzat.
 • Dividir i Extreure: Extraieu pàgines seleccionades o dividiu documents extensos en fitxers independents.
 • Comprimir PDF: Reduïu la mida dels fitxers conservant una gran nitidesa visual.
@@ -1477,7 +1472,7 @@ PDF IRAKURLE ADIMENDUNA ETA AHOTS-IRAKURKETA (TTS)
 • Nabigazio eta Bilaketa Azkarra: Mugitu orrialdeetan zehar graduatzailearekin, handitu 4.5x-raino, ukitu bikoitza egin eta bilatu testua berehala.
 • Inprimatu eta Partekatu: Inprimatu zuzenean Android bidez edo partekatu fitxategia ukitu bakar batekin.
 
-15 TRESNA INDARTSU LINEAZ KANPO
+21 TRESNA INDARTSU LINEAZ KANPO
 • Batu eta Berrantolatu: Elkartu hainbat PDF, irudi eta testu dokumentu bakar batean nahi duzun orrialde-ordenan.
 • Banatu eta Erauzi: Atera orrialde zehatzak edo zatitu dokumentu luzeak fitxategi independenteetan.
 • PDF-a Konprimatu: Txikitu fitxategiaren tamaina testuaren argitasuna mantenduz.
@@ -1507,7 +1502,7 @@ LECTOR PDF INTELIXENTE E LECTURA POR VOZ (TTS)
 • Navegación e Busca Rápida: Desprázate comodamente co control deslizante, amplía ata 4.5x, fai dobre toque e busca texto ao instante.
 • Imprimir e Compartir: Imprime directamente polos servizos de Android ou comparte o documento cun só toque.
 
-15 FERRAMENTAS PDF FÓRA DE LIÑA
+21 FERRAMENTAS PDF FÓRA DE LIÑA
 • Unir e Reordenar: Xunta varios ficheiros PDF, imaxes e notas nun único documento coa orde elixida.
 • Dividir e Extraer: Extrae páxinas seleccionadas ou divide documentos grandes en arquivos independentes.
 • Comprimir PDF: Reduce o tamaño dos ficheiros mantendo unha excelente nitidez de texto e imaxes.
@@ -1567,7 +1562,7 @@ ur,Urdu,PDFCraft: آف لائن PDF ریڈر,نائٹ موڈ، آواز سے پ�
 • تیز رفتار نیویگیشن اور تلاش: پیج سلائیڈر، 4.5 گنا تک زوم، ڈبل ٹیپ اور فوری الفاظ کی تلاش کی سہولت۔
 • پرنٹ اور شیئر: اینڈرائیڈ پرنٹ سروسز کے ذریعے براہ راست پرنٹ کریں یا ایک کلک میں دستاویزات شیئر کریں۔
 
-15 طاقتور آف لائن پی ڈی ایف ٹولز
+21 طاقتور آف لائن پی ڈی ایف ٹولز
 • ضم کرنا اور صفحات ترتیب دینا: متعدد پی ڈی ایف، تصاویر اور نوٹس کو اپنی مرضی کی ترتیب میں ایک ہی فائل میں یکجا کریں۔
 • تقسیم اور صفحات الگ کرنا: مخصوص صفحات الگ کریں یا بڑی دستاویزات کو چھوٹی فائلوں میں تقسیم کریں۔
 • پی ڈی ایف سائز کم کرنا (Compress): الفاظ کی صفائی برقرار رکھتے ہوئے فائل کا سائز نمایاں طور پر کم کریں۔
@@ -1597,7 +1592,7 @@ SNJALL PDF-LESARI OG RADDLESTUR (TTS)
 • Hröð Fletting og Leit: Renndu í gegnum blaðsíður með rennistikunni, stækkaðu allt að 4.5x, notaðu tvísmell og leitaðu í textanum.
 • Prentun og Deiling: Prentaðu beint með prentþjónustu Android eða deildu skjalinu með einum smelli.
 
-15 ÖFLUG ÓTENGD PDF-VERKFÆRI
+21 ÖFLUG ÓTENGD PDF-VERKFÆRI
 • Sameina og Endurraða: Settu mörg PDF-skjöl, myndir og textaskrár saman í eitt skjal í þeirri röð sem þú vilt.
 • Kljúfa og Ná í Síður: Taktu út valdar síður eða skiptu stórum skjölum upp í smærri einingar.
 • Þjappa PDF: Minnkaðu skráarstærðina án þess að fórna skýrleika texta eða mynda.
@@ -1627,7 +1622,7 @@ LEXUES PDF I MENÇUR DHE LEXIM ME ZË (TTS)
 • Lundrim dhe Kërkim i Shpejtë: Lëvizni lehtësisht me rrëshqitësin e faqeve, zmadhoni deri në 4.5x, prekni dy herë dhe kërkoni fjalë menjëherë.
 • Printim dhe Shpërndarje: Printoni drejtpërdrejt përmes shërbimeve të Android-it ose shpërndajeni dokumentin me një prekje.
 
-15 MJETE TË FUQISHME PDF JASHTË LINJE
+21 MJETE TË FUQISHME PDF JASHTË LINJE
 • Bashkim dhe Rirreshtim: Bashkoni disa skedarë PDF, imazhe dhe shënime në një dokument të vetëm sipas radhës suaj.
 • Ndarje dhe Nxjerrje Faqesh: Veçoni faqe të caktuara ose ndani dokumente të mëdha në skedarë më vete.
 • Ngjeshje PDF (Compress): Zvogëloni madhësinë e skedarëve duke ruajtur qartësinë e tekstit dhe fotove.
@@ -1657,7 +1652,7 @@ mk,Macedonian,PDFCraft: PDF Читач и Алатки,"Офлајн PDF чит�
 • Брза Навигација и Пребарување: Движете се низ страниците со лизгачот, зумирајте до 4.5x, користете двоен допир и инстантно пребарувајте текст.
 • Печатење и Споделување: Печатете директно преку услугите на Android или споделете го документот со еден допир.
 
-15 КОРИСНИ ОФЛАЈН PDF АЛАТКИ
+21 КОРИСНИ ОФЛАЈН PDF АЛАТКИ
 • Спојување и Преуредување: Спојте повеќе PDF фајлови, слики и белешки во еден документ по редослед по ваш избор.
 • Делење и Извлекување: Извлечете одредени страници или поделете големи документи на помали засебни фајлови.
 • Компресирање на PDF: Намалете ја големината на датотеките со зачувување на висока читливост.
@@ -1687,7 +1682,7 @@ hy,Armenian,PDFCraft: PDF Ընթերցող,"Օֆլայն PDF ընթերցող՝ 
 • Արագ Կողմնորոշում և Որոնում. Թերթեք էջերը սահիչով, մեծացրեք մինչև 4.5 անգամ, օգտագործեք կրկնակի հպում և ակնթարթորեն որոնեք տեքստում:
 • Տպում և Տարածում. Տպեք անմիջապես Android ծառայությունների միջոցով կամ տարածեք ֆայլը մեկ հպումով:
 
-15 ՀԶՈՐ ՕՖԼԱՅՆ PDF ԳՈՐԾԻՔՆԵՐ
+21 ՀԶՈՐ ՕՖԼԱՅՆ PDF ԳՈՐԾԻՔՆԵՐ
 • Միավորում և Վերադասավորում. Միավորեք մի քանի PDF, նկարներ և նշումներ մեկ փաստաթղթում ձեր նախընտրած հերթականությամբ:
 • Բաժանում և Էջերի Դուրսբերում. Առանձնացրեք ընտրված էջերը կամ բաժանեք մեծ ֆայլերը առանձին մասերի:
 • PDF Սեղմում (Compress). Փոքրացրեք ֆայլի չափը՝ պահպանելով տեքստի և պատկերների բարձր որակը:
@@ -1717,7 +1712,7 @@ ka,Georgian,PDFCraft: PDF წამკითხველი,"ოფლაინ 
 • სწრაფი ნავიგაცია და ძიება: გადაფურცლეთ გვერდები სლაიდერით, გაადიდეთ 4.5x-მდე, გამოიყენეთ ორმაგი შეხება და მოძებნეთ ტექსტში მყისიერად.
 • ბეჭდვა და გაზიარება: დაბეჭდეთ პირდაპირ Android სერვისებით ან გააზიარეთ ფაილი ერთი შეხებით.
 
-15 მძლავრი ოფლაინ PDF ხელსაწყო
+21 მძლავრი ოფლაინ PDF ხელსაწყო
 • გაერთიანება და გადალაგება: გააერთიანეთ რამდენიმე PDF, სურათი და ტექსტი ერთ დოკუმენტში თქვენთვის სასურველი თანმიმდევრობით.
 • გაყოფა და ამოღება: ამოიღეთ შერჩეული გვერდები ან დაყავით დიდი დოკუმენტები ცალკეულ ფაილებად.
 • PDF შეკუმშვა: შეამცირეთ ფაილის ზომა ტექსტისა და გამოსახულების ხარისხის შენარჩუნებით.
@@ -1747,7 +1742,7 @@ AĞILLI PDF OXUYUCU VƏ SƏSLİ OXUMA (TTS)
 • Sürətli Naviqasiya və Axtarış: Səhifə sürüşdürücüsü, 4.5x-dək böyütmə, ikiqat toxunuş və mətndə dərhal axtarış imkanı.
 • Çap və Paylaşma: Android xidmətləri vasitəsilə birbaşa çap edin və ya bir toxunuşla paylaşın.
 
-15 FAYDALI OFLAYN PDF ALƏTİ
+21 FAYDALI OFLAYN PDF ALƏTİ
 • Birləşdirmə və Sıralama: Bir neçə PDF, şəkil və qeydləri istədiyiniz səhifə ardıcıllığı ilə vahid sənəddə birləşdirin.
 • Bölmə və Səhifə Çıxarma: Seçilmiş səhifələri ayırın və ya böyük sənədləri müstəqil fayllara bölün.
 • PDF Sıxma (Compress): Mətnin və şəkillərin aydınlığını qoruyaraq faylın ölçüsünü xeyli azaldın.
@@ -1777,7 +1772,7 @@ PAMETNI PDF ČITAČ I ČITANJE NAGLAS (TTS)
 • Brza Navigacija i Pretraga: Pregledajte stranice klizačem, uvećavajte do 4.5x, koristite dvostruki dodir i trenutno pretražujte tekst.
 • Štampanje i Dijeljenje: Štampajte direktno putem Android usluga ili podijelite dokument jednim dodirom.
 
-15 KORISNIH OFFLINE PDF ALATA
+21 KORISNIH OFFLINE PDF ALATA
 • Spajanje i Preslagivanje: Spojite više PDF datoteka, slika i bilješki u jedan cjeloviti dokument željenim redoslijedom.
 • Razdvajanje i Izdvajanje: Izdvojite odabrane stranice ili podijelite velike datoteke na zasebne cjeline.
 • Kompresija PDF-a: Smanjite veličinu datoteka uz očuvanje oštrine teksta i slika.

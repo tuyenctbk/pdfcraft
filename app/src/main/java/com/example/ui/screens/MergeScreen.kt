@@ -158,7 +158,7 @@ fun MergeScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
                             onClick = { viewModel.setActiveTool(null) },
-                            modifier = Modifier.size(36.dp).testTag("merge_back_button")
+                            modifier = Modifier.testTag("merge_back_button")
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -511,9 +511,7 @@ fun MergeScreen(
                                                     previewUri = doc.uri
                                                     previewTitle = doc.title
                                                 },
-                                                modifier = Modifier
-                                                    .size(32.dp)
-                                                    .testTag("preview_doc_$index")
+                                                modifier = Modifier.testTag("preview_doc_$index")
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Default.Visibility,
@@ -525,8 +523,7 @@ fun MergeScreen(
 
                                             IconButton(
                                                 onClick = { viewModel.movePdfDocumentForPdfBoxMerge(index, index - 1) },
-                                                enabled = index > 0,
-                                                modifier = Modifier.size(32.dp)
+                                                enabled = index > 0
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Default.ArrowUpward,
@@ -538,8 +535,7 @@ fun MergeScreen(
 
                                             IconButton(
                                                 onClick = { viewModel.movePdfDocumentForPdfBoxMerge(index, index + 1) },
-                                                enabled = index < pdfDocuments.size - 1,
-                                                modifier = Modifier.size(32.dp)
+                                                enabled = index < pdfDocuments.size - 1
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Default.ArrowDownward,
@@ -550,8 +546,7 @@ fun MergeScreen(
                                             }
 
                                             IconButton(
-                                                onClick = { viewModel.removePdfDocumentForPdfBoxMerge(doc.id) },
-                                                modifier = Modifier.size(32.dp)
+                                                onClick = { viewModel.removePdfDocumentForPdfBoxMerge(doc.id) }
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Default.Delete,

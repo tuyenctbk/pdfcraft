@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="shortcut_fill_form"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_fill"
+        android:shortcutShortLabel="@string/shortcut_fill_short"
+        android:shortcutLongLabel="@string/shortcut_fill_long">
+        <intent
+            android:action="com.soloprono.pdfcraft.ACTION_SHORTCUT_FILL"
+            android:targetPackage="com.soloprono.pdfcraft"
+            android:targetClass="com.example.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="shortcut_scan_pdf"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_scan"
+        android:shortcutShortLabel="@string/shortcut_scan_short"
+        android:shortcutLongLabel="@string/shortcut_scan_long">
+        <intent
+            android:action="com.soloprono.pdfcraft.ACTION_SHORTCUT_SCAN"
+            android:targetPackage="com.soloprono.pdfcraft"
+            android:targetClass="com.example.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="shortcut_sign_pdf"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_sign"
+        android:shortcutShortLabel="@string/shortcut_sign_short"
+        android:shortcutLongLabel="@string/shortcut_sign_long">
+        <intent
+            android:action="com.soloprono.pdfcraft.ACTION_SHORTCUT_SIGN"
+            android:targetPackage="com.soloprono.pdfcraft"
+            android:targetClass="com.example.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="shortcut_merge_pdf"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_merge"
+        android:shortcutShortLabel="@string/shortcut_merge_short"
+        android:shortcutLongLabel="@string/shortcut_merge_long">
+        <intent
+            android:action="com.soloprono.pdfcraft.ACTION_SHORTCUT_MERGE"
+            android:targetPackage="com.soloprono.pdfcraft"
+            android:targetClass="com.example.MainActivity" />
+    </shortcut>
+</shortcuts>

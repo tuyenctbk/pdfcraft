@@ -19,7 +19,13 @@ enum class PdfOperationType {
     PDF_TO_TEXT,
     PDF_TO_IMAGES,
     HTML_TO_PDF,
-    DOCUMENT_INFO
+    DOCUMENT_INFO,
+    UNLOCK,
+    FILL_FORM,
+    REDACT,
+    CROP,
+    ORGANIZE_PAGES,
+    MARKUP
 }
 
 @Entity(tableName = "pdf_projects")

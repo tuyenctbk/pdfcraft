@@ -293,6 +293,29 @@ class PdfRepository(
         return outputFile
     }
 
+    suspend fun decryptPdf(
+        context: Context,
+        sourceUri: Uri,
+        password: String,
+        outputName: String,
+        originalSizeBytes: Long
+    ): File {
+        val outputFile = PdfEngine.decryptPdf(context, sourceUri, password, outputName)
+        val actualPages = PdfEngine.getPageCount(outputFile).coerceAtLeast(1)
+        saveProjectRecord(
+            PdfProjectEntity(
+                title = outputFile.name,
+                operationType = PdfOperationType.UNLOCK,
+                pageCount = actualPages,
+                originalSizeBytes = originalSizeBytes,
+                resultSizeBytes = outputFile.length(),
+                outputFilePath = outputFile.absolutePath,
+                summaryDetails = "Unlocked & removed password/permission restrictions into ${outputFile.name}"
+            )
+        )
+        return outputFile
+    }
+
     suspend fun watermarkPdf(
         context: Context,
         sourceUri: Uri,
@@ -342,9 +365,24 @@ class PdfRepository(
         reason: String,
         outputName: String,
         originalSizeBytes: Long
+    ): File = signPdf(
+        context = context,
+        sourceUri = sourceUri,
+        options = com.example.data.pdf.SignOptions(signerName = signerName, reason = reason),
+        outputName = outputName,
+        originalSizeBytes = originalSizeBytes
+    )
+
+    suspend fun signPdf(
+        context: Context,
+        sourceUri: Uri,
+        options: com.example.data.pdf.SignOptions,
+        outputName: String,
+        originalSizeBytes: Long
     ): File {
-        val outputFile = PdfEngine.signPdf(context, sourceUri, signerName, reason, outputName)
+        val outputFile = PdfEngine.signPdf(context, sourceUri, options, outputName)
         val actualPages = PdfEngine.getPageCount(outputFile).coerceAtLeast(1)
+        val signerLabel = options.signerName.ifBlank { "Handwritten Signature" }
         saveProjectRecord(
             PdfProjectEntity(
                 title = outputFile.name,
@@ -353,7 +391,30 @@ class PdfRepository(
                 originalSizeBytes = originalSizeBytes,
                 resultSizeBytes = outputFile.length(),
                 outputFilePath = outputFile.absolutePath,
-                summaryDetails = "Digitally signed by $signerName into ${outputFile.name}"
+                summaryDetails = "Signed by $signerLabel into ${outputFile.name}"
+            )
+        )
+        return outputFile
+    }
+
+    suspend fun applyFormAnnotations(
+        context: Context,
+        sourceUri: Uri,
+        annotations: List<com.example.data.pdf.PdfFormAnnotation>,
+        outputName: String,
+        originalSizeBytes: Long
+    ): File {
+        val outputFile = PdfEngine.applyFormAnnotations(context, sourceUri, annotations, outputName)
+        val actualPages = PdfEngine.getPageCount(outputFile).coerceAtLeast(1)
+        saveProjectRecord(
+            PdfProjectEntity(
+                title = outputFile.name,
+                operationType = PdfOperationType.FILL_FORM,
+                pageCount = actualPages,
+                originalSizeBytes = originalSizeBytes,
+                resultSizeBytes = outputFile.length(),
+                outputFilePath = outputFile.absolutePath,
+                summaryDetails = "Applied ${annotations.size} form annotations into ${outputFile.name}"
             )
         )
         return outputFile
@@ -420,9 +481,22 @@ class PdfRepository(
         context: Context,
         imageUris: List<Uri>,
         outputName: String
+    ): File = convertImagesToPdf(
+        context = context,
+        items = imageUris.map { com.example.data.pdf.ScannedImageItem(uri = it) },
+        options = com.example.data.pdf.ImageToPdfOptions(),
+        outputName = outputName
+    )
+
+    suspend fun convertImagesToPdf(
+        context: Context,
+        items: List<com.example.data.pdf.ScannedImageItem>,
+        options: com.example.data.pdf.ImageToPdfOptions,
+        outputName: String
     ): File {
         val totalSourceBytes = withContext(Dispatchers.IO) {
-            imageUris.sumOf { uri ->
+            items.sumOf { item ->
+                val uri = item.uri
                 try {
                     if (uri.scheme == "file" && uri.path != null) {
                         File(uri.path!!).length()
@@ -434,7 +508,7 @@ class PdfRepository(
                 }
             }
         }
-        val outputFile = PdfEngine.convertImagesToPdf(context, imageUris, outputName)
+        val outputFile = PdfEngine.convertImagesToPdf(context, items, options, outputName)
         val actualPages = PdfEngine.getPageCount(outputFile).coerceAtLeast(1)
         saveProjectRecord(
             PdfProjectEntity(
@@ -444,7 +518,7 @@ class PdfRepository(
                 originalSizeBytes = if (totalSourceBytes > 0L) totalSourceBytes else outputFile.length(),
                 resultSizeBytes = outputFile.length(),
                 outputFilePath = outputFile.absolutePath,
-                summaryDetails = "Converted $actualPages photos into PDF document ${outputFile.name}"
+                summaryDetails = "Converted $actualPages photos into PDF document ${outputFile.name} (${options.pageSize.name})"
             )
         )
         return outputFile
@@ -573,6 +647,108 @@ class PdfRepository(
                 resultSizeBytes = outputFile.length(),
                 outputFilePath = outputFile.absolutePath,
                 summaryDetails = "Converted HTML markup into PDF document ${outputFile.name}"
+            )
+        )
+        return outputFile
+    }
+
+    suspend fun redactPdf(
+        context: Context,
+        sourceUri: Uri,
+        boxes: List<com.example.data.pdf.PdfRedactionBox>,
+        outputName: String,
+        originalSizeBytes: Long
+    ): File {
+        val outputFile = PdfEngine.applyRedactions(context, sourceUri, boxes, outputName)
+        val actualPages = PdfEngine.getPageCount(outputFile).coerceAtLeast(1)
+        val affectedPages = boxes.map { it.pageIndex }.distinct().size
+        saveProjectRecord(
+            PdfProjectEntity(
+                title = outputFile.name,
+                operationType = PdfOperationType.REDACT,
+                pageCount = actualPages,
+                originalSizeBytes = originalSizeBytes.coerceAtLeast(1L),
+                resultSizeBytes = outputFile.length(),
+                outputFilePath = outputFile.absolutePath,
+                summaryDetails = "Redacted ${boxes.size} area(s) across $affectedPages page(s) in ${outputFile.name}"
+            )
+        )
+        return outputFile
+    }
+
+    suspend fun cropPdf(
+        context: Context,
+        sourceUri: Uri,
+        pageIndex: Int,
+        applyToAllPages: Boolean,
+        margins: com.example.data.pdf.PdfCropMargins,
+        outputName: String,
+        originalSizeBytes: Long
+    ): File {
+        val outputFile = PdfEngine.applyCrop(context, sourceUri, pageIndex, applyToAllPages, margins, outputName)
+        val actualPages = PdfEngine.getPageCount(outputFile).coerceAtLeast(1)
+        val scope = if (applyToAllPages) "all $actualPages pages" else "page ${pageIndex + 1}"
+        saveProjectRecord(
+            PdfProjectEntity(
+                title = outputFile.name,
+                operationType = PdfOperationType.CROP,
+                pageCount = actualPages,
+                originalSizeBytes = originalSizeBytes.coerceAtLeast(1L),
+                resultSizeBytes = outputFile.length(),
+                outputFilePath = outputFile.absolutePath,
+                summaryDetails = "Cropped $scope (${margins.keptAreaPercent}% kept) in ${outputFile.name}"
+            )
+        )
+        return outputFile
+    }
+
+    suspend fun organizePages(
+        context: Context,
+        items: List<com.example.data.pdf.OrganizerPageItem>,
+        outputName: String,
+        originalSizeBytes: Long
+    ): File {
+        val outputFile = PdfEngine.organizePages(context, items, outputName)
+        val actualPages = PdfEngine.getPageCount(outputFile).coerceAtLeast(items.size)
+        val blankCount = items.count { it.isBlankPage }
+        val details = buildString {
+            append("Organized $actualPages pages")
+            if (blankCount > 0) append(" (+$blankCount inserted)")
+            append(" into ${outputFile.name}")
+        }
+        saveProjectRecord(
+            PdfProjectEntity(
+                title = outputFile.name,
+                operationType = PdfOperationType.ORGANIZE_PAGES,
+                pageCount = actualPages,
+                originalSizeBytes = originalSizeBytes.coerceAtLeast(1L),
+                resultSizeBytes = outputFile.length(),
+                outputFilePath = outputFile.absolutePath,
+                summaryDetails = details
+            )
+        )
+        return outputFile
+    }
+
+    suspend fun applyMarkups(
+        context: Context,
+        sourceUri: Uri,
+        strokes: List<com.example.data.pdf.MarkupStroke>,
+        outputName: String,
+        originalSizeBytes: Long
+    ): File {
+        val outputFile = PdfEngine.applyMarkups(context, sourceUri, strokes, outputName)
+        val actualPages = PdfEngine.getPageCount(outputFile).coerceAtLeast(1)
+        val affectedPages = strokes.map { it.pageIndex }.distinct().size
+        saveProjectRecord(
+            PdfProjectEntity(
+                title = outputFile.name,
+                operationType = PdfOperationType.MARKUP,
+                pageCount = actualPages,
+                originalSizeBytes = originalSizeBytes.coerceAtLeast(1L),
+                resultSizeBytes = outputFile.length(),
+                outputFilePath = outputFile.absolutePath,
+                summaryDetails = "Added ${strokes.size} markup(s) across $affectedPages page(s) into ${outputFile.name}"
             )
         )
         return outputFile

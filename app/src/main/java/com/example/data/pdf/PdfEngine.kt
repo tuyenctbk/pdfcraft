@@ -1060,25 +1060,37 @@ object PdfEngine {
         userPassword: String,
         ownerPassword: String,
         outputFileName: String
-    ): File = withContext(Dispatchers.IO) {
-        val localFile = getLocalFileFromUri(context, sourceUri)
-        val outputDir = File(context.filesDir, "exports").apply { mkdirs() }
-        val outputFile = File(outputDir, sanitizeOutputFileName(outputFileName, "PDFCraft_Secure"))
+    ): File = PdfSecurityService.encryptPdf(context, sourceUri, userPassword, ownerPassword, outputFileName)
 
-        com.tom_roush.pdfbox.pdmodel.PDDocument.load(localFile).use { doc ->
-            val ap = com.tom_roush.pdfbox.pdmodel.encryption.AccessPermission().apply {
-                setCanExtractContent(true)
-                setCanAssembleDocument(true)
-                setCanPrint(true)
-            }
-            val spp = com.tom_roush.pdfbox.pdmodel.encryption.StandardProtectionPolicy(ownerPassword, userPassword, ap).apply {
-                encryptionKeyLength = 128
-            }
-            doc.protect(spp)
-            doc.save(outputFile)
-        }
-        outputFile
+    enum class PdfLockStatus {
+        UNLOCKED,
+        RESTRICTED_OWNER_ONLY,
+        PASSWORD_REQUIRED
     }
+
+    data class PdfLockInspection(
+        val lockStatus: PdfLockStatus,
+        val pageCount: Int
+    )
+
+    class InvalidPdfPasswordException(message: String) : Exception(message)
+
+    /**
+     * Inspects whether a PDF requires an open password, has owner permission restrictions only,
+     * or is unencrypted, without crashing on encrypted files.
+     */
+    suspend fun inspectPdfLock(file: File): PdfLockInspection = PdfSecurityService.inspectPdfLock(file)
+
+    /**
+     * Decrypts a password-protected or permission-restricted PDF and strips all security
+     * protections so the resulting PDF opens freely on any reader.
+     */
+    suspend fun decryptPdf(
+        context: Context,
+        sourceUri: Uri,
+        password: String,
+        outputFileName: String
+    ): File = PdfSecurityService.decryptPdf(context, sourceUri, password, outputFileName)
     /**
      * Watermarks all pages of a PDF with text.
      */
@@ -1099,262 +1111,54 @@ object PdfEngine {
         sourceUri: Uri,
         options: WatermarkOptions,
         outputFileName: String
-    ): File = withContext(Dispatchers.IO) {
-        val localFile = getLocalFileFromUri(context, sourceUri)
-        val outputDir = File(context.filesDir, "exports").apply { mkdirs() }
-        val outputFile = File(outputDir, sanitizeOutputFileName(outputFileName, "PDFCraft_Watermarked"))
-
-        com.tom_roush.pdfbox.pdmodel.PDDocument.load(localFile).use { doc ->
-            applyWatermarkToDocument(context, doc, options)
-            doc.save(outputFile)
-        }
-        outputFile
-    }
+    ): File = PdfWatermarkService.watermarkPdf(context, sourceUri, options, outputFileName)
 
     suspend fun generateWatermarkedPreview(
         context: Context,
         sourceUri: Uri,
         options: WatermarkOptions,
         widthPx: Int = 400
-    ): Bitmap? = withContext(Dispatchers.IO) {
-        var tempWatermarkedFile: File? = null
-        var pfd: android.os.ParcelFileDescriptor? = null
-        var renderer: android.graphics.pdf.PdfRenderer? = null
-        try {
-            val localFile = getLocalFileFromUri(context, sourceUri)
-            val tempDir = File(context.cacheDir, "preview_watermark").apply { mkdirs() }
-            tempWatermarkedFile = File(tempDir, "preview_temp_${System.currentTimeMillis()}.pdf")
-
-            com.tom_roush.pdfbox.pdmodel.PDDocument.load(localFile).use { doc ->
-                if (doc.numberOfPages == 0) return@withContext null
-                while (doc.numberOfPages > 1) {
-                    doc.removePage(1)
-                }
-                applyWatermarkToDocument(context, doc, options)
-                doc.save(tempWatermarkedFile)
-            }
-
-            pfd = android.os.ParcelFileDescriptor.open(tempWatermarkedFile, android.os.ParcelFileDescriptor.MODE_READ_ONLY)
-            renderer = android.graphics.pdf.PdfRenderer(pfd)
-            if (renderer.pageCount == 0) return@withContext null
-
-            val page = renderer.openPage(0)
-            try {
-                val pw = page.width.coerceAtLeast(1)
-                val ph = page.height.coerceAtLeast(1)
-                val targetHeight = (widthPx * (ph.toFloat() / pw.toFloat())).toInt().coerceIn(80, 1200)
-                val bitmap = Bitmap.createBitmap(widthPx, targetHeight, Bitmap.Config.ARGB_8888)
-                val canvas = android.graphics.Canvas(bitmap)
-                canvas.drawColor(android.graphics.Color.WHITE)
-                page.render(bitmap, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                bitmap
-            } finally {
-                page.close()
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error generating watermarked preview", e)
-            null
-        } finally {
-            try { renderer?.close() } catch (_: Throwable) {}
-            try { pfd?.close() } catch (_: Throwable) {}
-            try { tempWatermarkedFile?.delete() } catch (_: Throwable) {}
-        }
-    }
-
-    private suspend fun applyWatermarkToDocument(
-        context: Context,
-        doc: com.tom_roush.pdfbox.pdmodel.PDDocument,
-        options: WatermarkOptions
-    ) {
-        val pageCount = doc.numberOfPages
-
-        var pdImage: com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject? = null
-        var rawBitmap: Bitmap? = null
-        if (options.type == WatermarkType.IMAGE && options.imageUri != null) {
-            try {
-                val imgFile = getLocalImageFileFromUri(context, options.imageUri)
-                rawBitmap = decodeScaledOrientedBitmap(imgFile, maxDimension = 1600, preserveAlpha = true)
-                    ?: context.contentResolver.openInputStream(options.imageUri)?.use { android.graphics.BitmapFactory.decodeStream(it) }
-                if (rawBitmap != null) {
-                    pdImage = com.tom_roush.pdfbox.pdmodel.graphics.image.LosslessFactory.createFromImage(doc, rawBitmap)
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to load watermark image", e)
-            }
-        }
-
-        val font = com.tom_roush.pdfbox.pdmodel.font.PDType1Font.HELVETICA_BOLD
-        val rgb = options.textColorRgb
-        val rFloat = (rgb.getOrElse(0) { 180 }.coerceIn(0, 255)) / 255f
-        val gFloat = (rgb.getOrElse(1) { 180 }.coerceIn(0, 255)) / 255f
-        val bFloat = (rgb.getOrElse(2) { 180 }.coerceIn(0, 255)) / 255f
-
-        for (i in 0 until pageCount) {
-            val shouldApply = when (options.pageRange) {
-                WatermarkPageRange.ALL_PAGES -> true
-                WatermarkPageRange.FIRST_PAGE_ONLY -> i == 0
-                WatermarkPageRange.EVEN_PAGES -> (i + 1) % 2 == 0
-                WatermarkPageRange.ODD_PAGES -> (i + 1) % 2 != 0
-            }
-            if (!shouldApply) continue
-
-            val page = doc.getPage(i)
-            val box = page.cropBox ?: page.mediaBox
-            val originX = box.lowerLeftX
-            val originY = box.lowerLeftY
-            val width = box.width
-            val height = box.height
-
-            com.tom_roush.pdfbox.pdmodel.PDPageContentStream(
-                doc,
-                page,
-                com.tom_roush.pdfbox.pdmodel.PDPageContentStream.AppendMode.APPEND,
-                true,
-                true
-            ).use { contentStream ->
-                val gState = com.tom_roush.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState().apply {
-                    nonStrokingAlphaConstant = options.opacity.coerceIn(0.05f, 1.0f)
-                    strokingAlphaConstant = options.opacity.coerceIn(0.05f, 1.0f)
-                }
-                contentStream.setGraphicsStateParameters(gState)
-
-                if (options.type == WatermarkType.TEXT) {
-                    val rawText = options.text.ifBlank { "CONFIDENTIAL" }
-                    val textToDraw = toWinAnsiSafeText(rawText, font).ifBlank { "CONFIDENTIAL" }
-                    contentStream.setNonStrokingColor(rFloat, gFloat, bFloat)
-                    contentStream.setFont(font, options.textSize)
-
-                    val textWidth = (font.getStringWidth(textToDraw) / 1000f) * options.textSize
-                    val capHeight = font.fontDescriptor?.capHeight ?: 718f
-                    val textHeight = (capHeight / 1000f) * options.textSize
-                    val rad = Math.toRadians(options.rotationAngle.toDouble())
-
-                    if (options.position == WatermarkPosition.TILE) {
-                        val xStep = maxOf(textWidth * 1.4f, 160f)
-                        val yStep = maxOf(textHeight * 3.5f, 120f)
-                        var y = originY + 40f
-                        while (y < originY + height) {
-                            var x = originX + 30f
-                            while (x < originX + width) {
-                                contentStream.beginText()
-                                val matrix = com.tom_roush.pdfbox.util.Matrix.getRotateInstance(rad, x, y)
-                                contentStream.setTextMatrix(matrix)
-                                contentStream.showText(textToDraw)
-                                contentStream.endText()
-                                x += xStep
-                            }
-                            y += yStep
-                        }
-                    } else {
-                        val (relX, relY) = calculateTextCoordinates(options.position, width, height, textWidth, textHeight)
-                        val matrix = if (options.position == WatermarkPosition.CENTER) {
-                            val centerX = originX + width / 2f
-                            val centerY = originY + height / 2f
-                            com.tom_roush.pdfbox.util.Matrix.getTranslateInstance(centerX, centerY).apply {
-                                concatenate(com.tom_roush.pdfbox.util.Matrix.getRotateInstance(rad, 0f, 0f))
-                                concatenate(com.tom_roush.pdfbox.util.Matrix.getTranslateInstance(-textWidth / 2f, -textHeight / 2f))
-                            }
-                        } else {
-                            com.tom_roush.pdfbox.util.Matrix.getRotateInstance(rad, originX + relX, originY + relY)
-                        }
-                        contentStream.beginText()
-                        contentStream.setTextMatrix(matrix)
-                        contentStream.showText(textToDraw)
-                        contentStream.endText()
-                    }
-                } else if (options.type == WatermarkType.IMAGE && pdImage != null && rawBitmap != null && rawBitmap.width > 0 && rawBitmap.height > 0) {
-                    val imgAspect = rawBitmap.height.toFloat() / rawBitmap.width.toFloat()
-                    var imgWidth = (width * options.imageScale.coerceIn(0.08f, 1.0f)).coerceAtLeast(24f)
-                    var imgHeight = imgWidth * imgAspect
-                    if (imgHeight > height * 0.9f) {
-                        val clamp = (height * 0.9f) / imgHeight
-                        imgWidth *= clamp
-                        imgHeight *= clamp
-                    }
-                    val rad = Math.toRadians(options.rotationAngle.toDouble())
-
-                    if (options.position == WatermarkPosition.TILE) {
-                        val xStep = maxOf(imgWidth * 1.5f, 120f)
-                        val yStep = maxOf(imgHeight * 1.5f, 120f)
-                        var y = originY + 40f
-                        while (y < originY + height) {
-                            var x = originX + 40f
-                            while (x < originX + width) {
-                                val matrix = com.tom_roush.pdfbox.util.Matrix.getRotateInstance(rad, x, y)
-                                matrix.scale(imgWidth, imgHeight)
-                                contentStream.drawImage(pdImage, matrix)
-                                x += xStep
-                            }
-                            y += yStep
-                        }
-                    } else {
-                        val (relX, relY) = calculateImageCoordinates(options.position, width, height, imgWidth, imgHeight)
-                        val matrix = if (options.position == WatermarkPosition.CENTER) {
-                            val centerX = originX + width / 2f
-                            val centerY = originY + height / 2f
-                            com.tom_roush.pdfbox.util.Matrix.getTranslateInstance(centerX, centerY).apply {
-                                concatenate(com.tom_roush.pdfbox.util.Matrix.getRotateInstance(rad, 0f, 0f))
-                                concatenate(com.tom_roush.pdfbox.util.Matrix.getTranslateInstance(-imgWidth / 2f, -imgHeight / 2f))
-                                scale(imgWidth, imgHeight)
-                            }
-                        } else {
-                            com.tom_roush.pdfbox.util.Matrix.getRotateInstance(rad, originX + relX, originY + relY).apply {
-                                scale(imgWidth, imgHeight)
-                            }
-                        }
-                        contentStream.drawImage(pdImage, matrix)
-                    }
-                }
-            }
-        }
-
-        rawBitmap?.let {
-            try { it.recycle() } catch (_: Exception) {}
-        }
-    }
-
-    private fun calculateTextCoordinates(
-        position: WatermarkPosition,
-        width: Float,
-        height: Float,
-        textWidth: Float,
-        textHeight: Float
-    ): Pair<Float, Float> {
-        return when (position) {
-            WatermarkPosition.CENTER -> Pair((width - textWidth) / 2f, (height - textHeight) / 2f)
-            WatermarkPosition.TOP_LEFT -> Pair(40f, height - 60f)
-            WatermarkPosition.TOP_RIGHT -> Pair(maxOf(40f, width - textWidth - 40f), height - 60f)
-            WatermarkPosition.BOTTOM_LEFT -> Pair(40f, 40f)
-            WatermarkPosition.BOTTOM_RIGHT -> Pair(maxOf(40f, width - textWidth - 40f), 40f)
-            WatermarkPosition.TILE -> Pair((width - textWidth) / 2f, (height - textHeight) / 2f)
-        }
-    }
-
-    private fun calculateImageCoordinates(
-        position: WatermarkPosition,
-        width: Float,
-        height: Float,
-        imgWidth: Float,
-        imgHeight: Float
-    ): Pair<Float, Float> {
-        return when (position) {
-            WatermarkPosition.CENTER -> Pair((width - imgWidth) / 2f, maxOf(40f, (height - imgHeight) / 2f))
-            WatermarkPosition.TOP_LEFT -> Pair(40f, maxOf(40f, height - imgHeight - 40f))
-            WatermarkPosition.TOP_RIGHT -> Pair(maxOf(40f, width - imgWidth - 40f), maxOf(40f, height - imgHeight - 40f))
-            WatermarkPosition.BOTTOM_LEFT -> Pair(40f, 40f)
-            WatermarkPosition.BOTTOM_RIGHT -> Pair(maxOf(40f, width - imgWidth - 40f), 40f)
-            WatermarkPosition.TILE -> Pair((width - imgWidth) / 2f, maxOf(40f, (height - imgHeight) / 2f))
-        }
-    }
+    ): Bitmap? = PdfWatermarkService.generateWatermarkedPreview(context, sourceUri, options, widthPx)
 
     /**
-     * Adds a digital signature text box to the last page of a PDF.
+     * Extracts the embedded PDF Table of Contents / Outline bookmarks with O(1) page index lookup.
+     */
+    suspend fun extractDocumentOutline(file: File): List<PdfOutlineEntry> =
+        PdfMetadataService.extractDocumentOutline(file)
+
+    /**
+     * Applies vector freehand ink, highlighter, arrow, box, and ellipse markups onto PDF pages.
+     */
+    suspend fun applyMarkups(
+        context: Context,
+        sourceUri: Uri,
+        strokes: List<MarkupStroke>,
+        outputFileName: String
+    ): File = PdfMarkupService.applyMarkups(context, sourceUri, strokes, outputFileName)
+
+    /**
+     * Adds a handwritten drawn signature and/or digital signature stamp to any page at visual coordinates.
      */
     suspend fun signPdf(
         context: Context,
         sourceUri: Uri,
         signerName: String,
         reason: String,
+        outputFileName: String
+    ): File = signPdf(
+        context = context,
+        sourceUri = sourceUri,
+        options = SignOptions(
+            signerName = signerName,
+            reason = reason
+        ),
+        outputFileName = outputFileName
+    )
+
+    suspend fun signPdf(
+        context: Context,
+        sourceUri: Uri,
+        options: SignOptions,
         outputFileName: String
     ): File = withContext(Dispatchers.IO) {
         val localFile = getLocalFileFromUri(context, sourceUri)
@@ -1363,56 +1167,149 @@ object PdfEngine {
 
         com.tom_roush.pdfbox.pdmodel.PDDocument.load(localFile).use { doc ->
             require(doc.numberOfPages > 0) { "PDF has no pages to sign." }
-            val lastPage = doc.getPage(doc.numberOfPages - 1)
-            val box = lastPage.cropBox ?: lastPage.mediaBox
+            val targetIdx = if (options.pageIndex in 0 until doc.numberOfPages) {
+                options.pageIndex
+            } else {
+                doc.numberOfPages - 1
+            }
+            val targetPage = doc.getPage(targetIdx)
+            val box = targetPage.cropBox ?: targetPage.mediaBox
+            val pageRot = ((targetPage.rotation % 360) + 360) % 360
+            val visualW = if (pageRot == 90 || pageRot == 270) box.height else box.width
+            val visualH = if (pageRot == 90 || pageRot == 270) box.width else box.height
+
+            val visualMatrix = when (pageRot) {
+                90 -> com.tom_roush.pdfbox.util.Matrix.getRotateInstance(
+                    Math.toRadians(90.0),
+                    box.lowerLeftX + box.width,
+                    box.lowerLeftY
+                )
+                180 -> com.tom_roush.pdfbox.util.Matrix.getRotateInstance(
+                    Math.toRadians(180.0),
+                    box.lowerLeftX + box.width,
+                    box.lowerLeftY + box.height
+                )
+                270 -> com.tom_roush.pdfbox.util.Matrix.getRotateInstance(
+                    Math.toRadians(-90.0),
+                    box.lowerLeftX,
+                    box.lowerLeftY + box.height
+                )
+                else -> com.tom_roush.pdfbox.util.Matrix.getTranslateInstance(
+                    box.lowerLeftX,
+                    box.lowerLeftY
+                )
+            }
+
             val fontBold = com.tom_roush.pdfbox.pdmodel.font.PDType1Font.HELVETICA_BOLD
             val fontRegular = com.tom_roush.pdfbox.pdmodel.font.PDType1Font.HELVETICA
+            val sigBitmap = options.signatureBitmap
+            val targetWidth = (visualW * options.widthFraction.coerceIn(0.15f, 0.65f)).coerceAtLeast(90f)
 
-            val safeSigner = toWinAnsiSafeText(signerName.ifBlank { "Authorized Signer" }, fontBold)
-            val safeReason = toWinAnsiSafeText(reason.ifBlank { "Approved" }, fontRegular)
-            val dateLine = toWinAnsiSafeText(
-                "Date: ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date())}",
-                fontRegular
-            )
-
-            val boxX = box.lowerLeftX + 42f
-            val boxY = box.lowerLeftY + 36f
-            val boxW = 260f
-            val boxH = 56f
+            val centerX = visualW * options.normalizedCenterX.coerceIn(0.08f, 0.92f)
+            val centerYFromBottom = visualH * (1f - options.normalizedCenterY.coerceIn(0.08f, 0.92f))
 
             com.tom_roush.pdfbox.pdmodel.PDPageContentStream(
                 doc,
-                lastPage,
+                targetPage,
                 com.tom_roush.pdfbox.pdmodel.PDPageContentStream.AppendMode.APPEND,
                 true,
                 true
             ).use { contentStream ->
-                // Clean signature stamp frame
-                contentStream.setNonStrokingColor(246f / 255f, 252f / 255f, 249f / 255f)
-                contentStream.addRect(boxX, boxY, boxW, boxH)
-                contentStream.fill()
+                contentStream.saveGraphicsState()
+                contentStream.transform(visualMatrix)
 
-                contentStream.setNonStrokingColor(16f / 255f, 185f / 255f, 129f / 255f)
-                contentStream.addRect(boxX, boxY, 4f, boxH)
-                contentStream.fill()
+                if (sigBitmap != null && sigBitmap.width > 0 && sigBitmap.height > 0) {
+                    val pdSigImage = com.tom_roush.pdfbox.pdmodel.graphics.image.LosslessFactory.createFromImage(doc, sigBitmap)
+                    val aspect = sigBitmap.height.toFloat() / sigBitmap.width.toFloat()
+                    val imgW = targetWidth
+                    val imgH = (imgW * aspect).coerceIn(28f, visualH * 0.35f)
+                    val showCaption = options.includeSignerStamp && (options.signerName.isNotBlank() || options.includeDate || options.reason.isNotBlank())
+                    val captionH = if (showCaption) 22f else 0f
+                    val totalH = imgH + captionH
 
-                contentStream.setStrokingColor(16f / 255f, 185f / 255f, 129f / 255f)
-                contentStream.setLineWidth(0.8f)
-                contentStream.addRect(boxX, boxY, boxW, boxH)
-                contentStream.stroke()
+                    val drawLeft = (centerX - imgW / 2f).coerceIn(8f, (visualW - imgW - 8f).coerceAtLeast(8f))
+                    val drawBottom = (centerYFromBottom - totalH / 2f).coerceIn(8f, (visualH - totalH - 8f).coerceAtLeast(8f))
 
-                contentStream.beginText()
-                contentStream.setFont(fontBold, 9.5f)
-                contentStream.setNonStrokingColor(15f / 255f, 23f / 255f, 42f / 255f)
-                contentStream.newLineAtOffset(boxX + 12f, boxY + 40f)
-                contentStream.showText("Digitally Signed by: $safeSigner")
-                contentStream.setFont(fontRegular, 8.5f)
-                contentStream.setNonStrokingColor(51f / 255f, 65f / 255f, 85f / 255f)
-                contentStream.newLineAtOffset(0f, -13f)
-                contentStream.showText("Reason: $safeReason")
-                contentStream.newLineAtOffset(0f, -12f)
-                contentStream.showText(dateLine)
-                contentStream.endText()
+                    contentStream.drawImage(pdSigImage, drawLeft, drawBottom + captionH, imgW, imgH)
+
+                    if (showCaption) {
+                        contentStream.setStrokingColor(16f / 255f, 185f / 255f, 129f / 255f)
+                        contentStream.setLineWidth(0.75f)
+                        contentStream.moveTo(drawLeft, drawBottom + captionH - 2f)
+                        contentStream.lineTo(drawLeft + imgW, drawBottom + captionH - 2f)
+                        contentStream.stroke()
+
+                        val signerPart = options.signerName.takeIf { it.isNotBlank() }?.let {
+                            toWinAnsiSafeText(it, fontBold)
+                        } ?: ""
+                        val datePart = if (options.includeDate) {
+                            SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                        } else ""
+                        val lineOne = listOf(signerPart, datePart).filter { it.isNotBlank() }.joinToString(" • ")
+
+                        if (lineOne.isNotBlank()) {
+                            contentStream.beginText()
+                            contentStream.setFont(fontBold, 7.5f)
+                            contentStream.setNonStrokingColor(15f / 255f, 23f / 255f, 42f / 255f)
+                            contentStream.newLineAtOffset(drawLeft, drawBottom + captionH - 11f)
+                            contentStream.showText(lineOne)
+                            contentStream.endText()
+                        }
+                        val reasonPart = options.reason.takeIf { it.isNotBlank() }?.let {
+                            toWinAnsiSafeText(it, fontRegular)
+                        } ?: ""
+                        if (reasonPart.isNotBlank()) {
+                            contentStream.beginText()
+                            contentStream.setFont(fontRegular, 7f)
+                            contentStream.setNonStrokingColor(71f / 255f, 85f / 255f, 105f / 255f)
+                            contentStream.newLineAtOffset(drawLeft, drawBottom + 1f)
+                            contentStream.showText(reasonPart)
+                            contentStream.endText()
+                        }
+                    }
+                } else {
+                    val safeSigner = toWinAnsiSafeText(options.signerName.ifBlank { "Authorized Signer" }, fontBold)
+                    val safeReason = toWinAnsiSafeText(options.reason.ifBlank { "Approved" }, fontRegular)
+                    val dateLine = toWinAnsiSafeText(
+                        "Date: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())}",
+                        fontRegular
+                    )
+
+                    val boxW = maxOf(targetWidth, 185f).coerceAtMost((visualW - 16f).coerceAtLeast(185f))
+                    val boxH = 56f
+                    val boxX = (centerX - boxW / 2f).coerceIn(8f, (visualW - boxW - 8f).coerceAtLeast(8f))
+                    val boxY = (centerYFromBottom - boxH / 2f).coerceIn(8f, (visualH - boxH - 8f).coerceAtLeast(8f))
+
+                    contentStream.setNonStrokingColor(246f / 255f, 252f / 255f, 249f / 255f)
+                    contentStream.addRect(boxX, boxY, boxW, boxH)
+                    contentStream.fill()
+
+                    contentStream.setNonStrokingColor(16f / 255f, 185f / 255f, 129f / 255f)
+                    contentStream.addRect(boxX, boxY, 4f, boxH)
+                    contentStream.fill()
+
+                    contentStream.setStrokingColor(16f / 255f, 185f / 255f, 129f / 255f)
+                    contentStream.setLineWidth(0.8f)
+                    contentStream.addRect(boxX, boxY, boxW, boxH)
+                    contentStream.stroke()
+
+                    contentStream.beginText()
+                    contentStream.setFont(fontBold, 9.2f)
+                    contentStream.setNonStrokingColor(15f / 255f, 23f / 255f, 42f / 255f)
+                    contentStream.newLineAtOffset(boxX + 10f, boxY + 40f)
+                    contentStream.showText("Signed by: $safeSigner")
+                    contentStream.setFont(fontRegular, 8.2f)
+                    contentStream.setNonStrokingColor(51f / 255f, 65f / 255f, 85f / 255f)
+                    contentStream.newLineAtOffset(0f, -13f)
+                    contentStream.showText("Reason: $safeReason")
+                    if (options.includeDate) {
+                        contentStream.newLineAtOffset(0f, -12f)
+                        contentStream.showText(dateLine)
+                    }
+                    contentStream.endText()
+                }
+
+                contentStream.restoreGraphicsState()
             }
 
             doc.save(outputFile)
@@ -1548,79 +1445,14 @@ object PdfEngine {
     suspend fun readPdfMetadata(
         context: Context,
         sourceUri: Uri
-    ): PdfMetadata = withContext(Dispatchers.IO) {
-        val file = getLocalFileFromUri(context, sourceUri)
-        var metadata = PdfMetadata(
-            fileName = file.name,
-            filePath = file.absolutePath,
-            fileSizeFormatted = formatFileSize(file.length()),
-            fileSizeBytes = file.length(),
-            title = "",
-            author = "",
-            subject = "",
-            keywords = "",
-            creator = "PDFCraft Studio",
-            producer = "Apache PDFBox",
-            pageCount = 0,
-            creationDateFormatted = "Unknown",
-            modDateFormatted = "Unknown",
-            isEncrypted = false
-        )
-        try {
-            com.tom_roush.pdfbox.pdmodel.PDDocument.load(file).use { doc ->
-                val info = doc.documentInformation
-                val dateFormat = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
-                val cDateStr = info?.creationDate?.time?.let { dateFormat.format(it) } ?: "Unknown"
-                val mDateStr = info?.modificationDate?.time?.let { dateFormat.format(it) } ?: "Unknown"
-
-                metadata = PdfMetadata(
-                    fileName = file.name,
-                    filePath = file.absolutePath,
-                    fileSizeFormatted = formatFileSize(file.length()),
-                    fileSizeBytes = file.length(),
-                    title = info?.title ?: "",
-                    author = info?.author ?: "",
-                    subject = info?.subject ?: "",
-                    keywords = info?.keywords ?: "",
-                    creator = info?.creator ?: "PDFCraft Studio",
-                    producer = info?.producer ?: "Apache PDFBox",
-                    pageCount = doc.numberOfPages,
-                    creationDateFormatted = cDateStr,
-                    modDateFormatted = mDateStr,
-                    isEncrypted = doc.isEncrypted
-                )
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error reading PDF metadata", e)
-        }
-        metadata
-    }
+    ): PdfMetadata = PdfMetadataService.readPdfMetadata(context, sourceUri)
 
     suspend fun updatePdfMetadata(
         context: Context,
         sourceUri: Uri,
         metadata: PdfMetadata,
         outputFileName: String
-    ): File = withContext(Dispatchers.IO) {
-        val localFile = getLocalFileFromUri(context, sourceUri)
-        val outputDir = File(context.filesDir, "exports").apply { mkdirs() }
-        val outputFile = File(outputDir, sanitizeOutputFileName(outputFileName, "PDFCraft_Metadata"))
-
-        com.tom_roush.pdfbox.pdmodel.PDDocument.load(localFile).use { doc ->
-            var info = doc.documentInformation
-            if (info == null) {
-                info = com.tom_roush.pdfbox.pdmodel.PDDocumentInformation()
-            }
-            info.title = metadata.title
-            info.author = metadata.author
-            info.subject = metadata.subject
-            info.keywords = metadata.keywords
-            info.modificationDate = java.util.Calendar.getInstance()
-            doc.documentInformation = info
-            doc.save(outputFile)
-        }
-        outputFile
-    }
+    ): File = PdfMetadataService.updatePdfMetadata(context, sourceUri, metadata, outputFileName)
 
     suspend fun rotatePdfPages(
         context: Context,
@@ -1677,66 +1509,47 @@ object PdfEngine {
     }
 
     /**
-     * Converts a list of image Uris (photos/gallery images) into a multi-page PDF document.
+     * Converts a list of image Uris into a multi-page PDF document with default Auto-Fit sizing.
      */
     suspend fun convertImagesToPdf(
         context: Context,
         imageUris: List<Uri>,
         outputName: String = "PDFCraft_Images.pdf"
-    ): File = withContext(Dispatchers.IO) {
-        val outputDir = File(context.filesDir, "exports").apply { mkdirs() }
-        val outputFile = File(outputDir, sanitizeOutputFileName(outputName, "PDFCraft_Images"))
+    ): File = convertImagesToPdf(
+        context = context,
+        items = imageUris.map { ScannedImageItem(uri = it) },
+        options = ImageToPdfOptions(),
+        outputName = outputName
+    )
 
-        com.tom_roush.pdfbox.pdmodel.PDDocument().use { pdDoc ->
-            var addedCount = 0
-            for (uri in imageUris) {
-                var bitmap: Bitmap? = null
-                try {
-                    val localFile = getLocalFileFromUri(context, uri)
-                    bitmap = decodeScaledOrientedBitmap(localFile, maxDimension = 2400)
-                        ?: context.contentResolver.openInputStream(uri)?.use {
-                            android.graphics.BitmapFactory.decodeStream(it)
-                        }
+    /**
+     * Applies optional rotation and scan enhancement filter (Doc Boost, Grayscale, High-Contrast B&W)
+     * to a source Bitmap, returning a newly allocated processed Bitmap.
+     */
+    fun applyScanFilterAndRotation(
+        source: Bitmap,
+        rotationDegrees: Int,
+        filter: ScanFilter
+    ): Bitmap = PdfScanService.applyScanFilterAndRotation(source, rotationDegrees, filter)
 
-                    val bmp = bitmap
-                    if (bmp != null && bmp.width > 0 && bmp.height > 0) {
-                        val pdImage = com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory.createFromImage(pdDoc, bmp, 0.88f)
-                        val page = com.tom_roush.pdfbox.pdmodel.PDPage(
-                            com.tom_roush.pdfbox.pdmodel.common.PDRectangle(
-                                bmp.width.toFloat(),
-                                bmp.height.toFloat()
-                            )
-                        )
-                        pdDoc.addPage(page)
-                        com.tom_roush.pdfbox.pdmodel.PDPageContentStream(
-                            pdDoc,
-                            page,
-                            com.tom_roush.pdfbox.pdmodel.PDPageContentStream.AppendMode.OVERWRITE,
-                            true,
-                            true
-                        ).use { content ->
-                            content.drawImage(pdImage, 0f, 0f, bmp.width.toFloat(), bmp.height.toFloat())
-                        }
-                        addedCount++
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error adding image to PDF: $uri", e)
-                } finally {
-                    try {
-                        bitmap?.recycle()
-                    } catch (_: Exception) {}
-                }
-            }
-            require(addedCount > 0) { "No valid images could be converted to PDF." }
-            pdDoc.save(outputFile)
-        }
-        outputFile
-    }
+    fun buildScanColorMatrix(filter: ScanFilter): android.graphics.ColorMatrix? =
+        PdfScanService.buildScanColorMatrix(filter)
+
+    /**
+     * Converts scanned/selected images with optional rotation, scan filter, paper size (Auto/A4/Letter),
+     * orientation, and page margins into a clean multi-page PDF.
+     */
+    suspend fun convertImagesToPdf(
+        context: Context,
+        items: List<ScannedImageItem>,
+        options: ImageToPdfOptions,
+        outputName: String = "PDFCraft_Images.pdf"
+    ): File = PdfScanService.convertImagesToPdf(context, items, options, outputName)
 
     /**
      * Decodes a local image file safely within maxDimension and applies EXIF orientation to prevent OOM and rotated photos.
      */
-    private fun decodeScaledOrientedBitmap(
+    internal fun decodeScaledOrientedBitmap(
         file: File,
         maxDimension: Int,
         preserveAlpha: Boolean = false
@@ -1780,7 +1593,7 @@ object PdfEngine {
     /**
      * Sanitizes text so standard PDF Type1 WinAnsi fonts never throw IllegalArgumentException on unsupported Unicode glyphs.
      */
-    private fun toWinAnsiSafeText(input: String, font: com.tom_roush.pdfbox.pdmodel.font.PDFont): String {
+    internal fun toWinAnsiSafeText(input: String, font: com.tom_roush.pdfbox.pdmodel.font.PDFont): String {
         val normalized = java.text.Normalizer.normalize(input, java.text.Normalizer.Form.NFKD)
             .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
         val sb = StringBuilder(normalized.length)
@@ -1873,6 +1686,52 @@ object PdfEngine {
         }
         outputFile
     }
+
+    /**
+     * Permanently flattens interactive form-filling annotations (text, dates, checkmarks,
+     * cross marks, and translucent highlight bars) onto PDF pages at visual coordinates,
+     * properly handling 0/90/180/270-degree page rotation.
+     */
+    suspend fun applyFormAnnotations(
+        context: Context,
+        sourceUri: Uri,
+        annotations: List<PdfFormAnnotation>,
+        outputFileName: String
+    ): File = PdfFormAnnotationService.applyFormAnnotations(context, sourceUri, annotations, outputFileName)
+
+    /**
+     * Permanently redacts selected visual regions by rasterizing affected pages with opaque
+     * blackout rectangles while preserving unredacted pages losslessly.
+     */
+    suspend fun applyRedactions(
+        context: Context,
+        sourceUri: Uri,
+        boxes: List<PdfRedactionBox>,
+        outputFileName: String
+    ): File = PdfRedactCropService.applyRedactions(context, sourceUri, boxes, outputFileName)
+
+    /**
+     * Crops page bounds using normalized visual top-left margins with rotation-aware
+     * CropBox and MediaBox updates.
+     */
+    suspend fun applyCrop(
+        context: Context,
+        sourceUri: Uri,
+        pageIndex: Int,
+        applyToAllPages: Boolean,
+        margins: PdfCropMargins,
+        outputFileName: String
+    ): File = PdfRedactCropService.applyCrop(context, sourceUri, pageIndex, applyToAllPages, margins, outputFileName)
+
+    /**
+     * Reorders, duplicates, rotates, deletes, merges, and inserts blank/lined/grid pages
+     * into a newly exported PDF document.
+     */
+    suspend fun organizePages(
+        context: Context,
+        items: List<OrganizerPageItem>,
+        outputFileName: String
+    ): File = PdfPageOrganizerService.organizePages(context, items, outputFileName)
 }
 
 enum class PageNumberPosition {
@@ -1976,4 +1835,113 @@ data class WatermarkOptions(
         return result
     }
 }
+
+data class SignOptions(
+    val signerName: String = "",
+    val reason: String = "",
+    val pageIndex: Int = -1,
+    val normalizedCenterX: Float = 0.72f,
+    val normalizedCenterY: Float = 0.84f,
+    val widthFraction: Float = 0.34f,
+    val signatureBitmap: Bitmap? = null,
+    val includeSignerStamp: Boolean = true,
+    val includeDate: Boolean = true
+)
+
+enum class ScanFilter {
+    ORIGINAL,
+    DOC_ENHANCED,
+    GRAYSCALE,
+    BLACK_AND_WHITE
+}
+
+enum class PdfPageSizePreset {
+    AUTO_FIT,
+    A4,
+    US_LETTER
+}
+
+enum class PdfPageOrientation {
+    AUTO,
+    PORTRAIT,
+    LANDSCAPE
+}
+
+enum class PdfPageMargin {
+    NONE,
+    STANDARD,
+    WIDE
+}
+
+data class ScannedImageItem(
+    val uri: Uri,
+    val rotationDegrees: Int = 0,
+    val filter: ScanFilter = ScanFilter.ORIGINAL
+)
+
+data class ImageToPdfOptions(
+    val pageSize: PdfPageSizePreset = PdfPageSizePreset.A4,
+    val orientation: PdfPageOrientation = PdfPageOrientation.AUTO,
+    val margin: PdfPageMargin = PdfPageMargin.STANDARD
+)
+
+data class PdfOutlineEntry(
+    val title: String,
+    val pageIndex: Int,
+    val depth: Int
+)
+
+enum class PdfAnnotationType {
+    TEXT,
+    DATE,
+    CHECKMARK,
+    CROSS,
+    HIGHLIGHT
+}
+
+data class PdfFormAnnotation(
+    val id: String = java.util.UUID.randomUUID().toString(),
+    val pageIndex: Int,
+    val type: PdfAnnotationType,
+    val text: String = "",
+    val normalizedX: Float,
+    val normalizedY: Float,
+    val fontSizePt: Float = 14f,
+    val colorRgb: IntArray = intArrayOf(15, 23, 42),
+    val isBold: Boolean = false,
+    val highlightWidthFraction: Float = 0.28f
+) {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (javaClass != other?.javaClass) return false
+        other as PdfFormAnnotation
+        if (id != other.id) return false
+        if (pageIndex != other.pageIndex) return false
+        if (type != other.type) return false
+        if (text != other.text) return false
+        if (normalizedX != other.normalizedX) return false
+        if (normalizedY != other.normalizedY) return false
+        if (fontSizePt != other.fontSizePt) return false
+        if (!colorRgb.contentEquals(other.colorRgb)) return false
+        if (isBold != other.isBold) return false
+        if (highlightWidthFraction != other.highlightWidthFraction) return false
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = id.hashCode()
+        result = 31 * result + pageIndex
+        result = 31 * result + type.hashCode()
+        result = 31 * result + text.hashCode()
+        result = 31 * result + normalizedX.hashCode()
+        result = 31 * result + normalizedY.hashCode()
+        result = 31 * result + fontSizePt.hashCode()
+        result = 31 * result + colorRgb.contentHashCode()
+        result = 31 * result + isBold.hashCode()
+        result = 31 * result + highlightWidthFraction.hashCode()
+        return result
+    }
+}
+
+
 

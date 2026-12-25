@@ -81,7 +81,7 @@ fun openDonationLink(context: Context, amountUsd: Int? = null, onCopyFallback: (
         context.startActivity(intent)
     } catch (_: Exception) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        clipboard?.setPrimaryClip(ClipData.newPlainText("PDFCraft Donation", url))
+        clipboard?.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.support_clip_label), url))
         onCopyFallback?.invoke(url)
     }
 }
@@ -857,7 +857,7 @@ fun BuyMeACoffeeQrView(
             OutlinedButton(
                 onClick = {
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                    clipboard?.setPrimaryClip(ClipData.newPlainText("PDFCraft PayPal Link", donationUrl))
+                    clipboard?.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.support_clip_label), donationUrl))
                     onShowMessage?.invoke(context.getString(R.string.support_link_copied, donationUrl))
                 },
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -961,7 +961,7 @@ fun WebTipView(
                             context.startActivity(intent)
                         } catch (_: Exception) {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                            clipboard?.setPrimaryClip(ClipData.newPlainText("Ko-fi URL", KOFI_URL))
+                            clipboard?.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.support_clip_label), KOFI_URL))
                             onShowMessage?.invoke(context.getString(R.string.support_link_copied, KOFI_URL))
                         }
                     },

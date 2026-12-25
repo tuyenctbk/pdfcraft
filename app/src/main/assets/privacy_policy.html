@@ -3,31 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Privacy Policy - PDFCraft Pro</title>
+    <title>Privacy Policy - PDFCraft</title>
     <style>
         :root {
-            --primary: #6750A4;
+            --primary: #059669;
             --on-primary: #FFFFFF;
-            --background: #FEF7FF;
-            --on-background: #1D1B20;
-            --surface: #F7F2FA;
-            --on-surface: #1D1B20;
-            --on-surface-variant: #49454F;
-            --outline: #79747E;
-            --card-border: #E8E0EB;
+            --background: #F8FAF9;
+            --on-background: #0F172A;
+            --surface: #FFFFFF;
+            --on-surface-variant: #475569;
+            --card-border: #E2E8F0;
         }
 
         @media (prefers-color-scheme: dark) {
             :root {
-                --primary: #D0BCFF;
-                --on-primary: #381E72;
-                --background: #141218;
-                --on-background: #E6E1E5;
-                --surface: #211F26;
-                --on-surface: #E6E1E5;
-                --on-surface-variant: #CAC4D0;
-                --outline: #938F99;
-                --card-border: #36343B;
+                --primary: #34D399;
+                --on-primary: #022C22;
+                --background: #0B1210;
+                --on-background: #F1F5F9;
+                --surface: #111C18;
+                --on-surface-variant: #CBD5E1;
+                --card-border: #1E332B;
             }
         }
 
@@ -35,29 +31,41 @@
             font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             background-color: var(--background);
             color: var(--on-background);
-            line-height: 1.6;
+            line-height: 1.65;
             margin: 0;
             padding: 24px 16px;
         }
 
         .container {
-            max-width: 680px;
+            max-width: 720px;
             margin: 0 auto;
         }
 
         header {
             text-align: center;
-            margin-bottom: 32px;
-            padding-bottom: 24px;
+            margin-bottom: 28px;
+            padding-bottom: 20px;
             border-bottom: 1px solid var(--card-border);
         }
 
+        .badge {
+            display: inline-block;
+            background-color: var(--primary);
+            color: var(--on-primary);
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            margin-bottom: 12px;
+        }
+
         h1 {
-            color: var(--primary);
+            color: var(--on-background);
             font-size: 28px;
-            margin: 0 0 8px 0;
+            margin: 0 0 6px 0;
             font-weight: 800;
-            letter-spacing: -0.5px;
+            letter-spacing: -0.4px;
         }
 
         .subtitle {
@@ -68,26 +76,24 @@
 
         h2 {
             color: var(--primary);
-            font-size: 20px;
-            margin-top: 32px;
-            margin-bottom: 12px;
+            font-size: 19px;
+            margin-top: 28px;
+            margin-bottom: 10px;
             font-weight: 700;
-            letter-spacing: -0.3px;
+        }
+
+        p, li {
+            color: var(--on-surface-variant);
+            font-size: 15px;
         }
 
         p {
-            margin-top: 0;
-            margin-bottom: 16px;
-            color: var(--on-surface-variant);
-            font-size: 15px;
+            margin: 0 0 14px 0;
         }
 
         ul {
-            margin-top: 0;
-            margin-bottom: 16px;
+            margin: 0 0 14px 0;
             padding-left: 20px;
-            color: var(--on-surface-variant);
-            font-size: 15px;
         }
 
         li {
@@ -99,12 +105,11 @@
             border: 1px solid var(--card-border);
             border-radius: 16px;
             padding: 20px;
-            margin-bottom: 24px;
+            margin-bottom: 20px;
         }
 
         .highlight-card h3 {
-            margin-top: 0;
-            margin-bottom: 8px;
+            margin: 0 0 8px 0;
             color: var(--primary);
             font-size: 16px;
             font-weight: 700;
@@ -114,84 +119,95 @@
             margin-bottom: 0;
         }
 
+        a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
         footer {
-            margin-top: 48px;
-            padding-top: 24px;
+            margin-top: 40px;
+            padding-top: 20px;
             border-top: 1px solid var(--card-border);
             text-align: center;
             font-size: 13px;
             color: var(--on-surface-variant);
-        }
-
-        .badge {
-            display: inline-block;
-            background-color: var(--primary);
-            color: var(--on-primary);
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: bold;
-            margin-bottom: 12px;
         }
     </style>
 </head>
 <body>
     <div class="container">
         <header>
-            <div class="badge">100% Private &amp; Local</div>
+            <div class="badge">100% On-Device &amp; Private</div>
             <h1>Privacy Policy</h1>
-            <p class="subtitle">Effective Date: August 4, 2026 • PDFCraft Pro</p>
+            <p class="subtitle">Effective Date: December 25, 2026 &bull; PDFCraft (v2.2.0)</p>
         </header>
 
         <section>
             <div class="highlight-card">
                 <h3>Our Core Privacy Pledge</h3>
-                <p><strong>PDFCraft Pro is designed with complete user privacy in mind.</strong> All document processing operations (including Merging, Splitting, Compression, Metadata editing, Encryption, Watermarking, Signing, and Rotating) are performed 100% locally on your Android device. We do not operate any backend servers, nor do we collect, store, or transmit your documents or personal information.</p>
+                <p><strong>PDFCraft processes every document locally on your Android device.</strong> All 21 PDF tools—including Markup &amp; Draw, Page Organizer, Merge, Split, Scan/Image to PDF, Compress, Rotate, Page Numbers, Watermark, Sign, Form Filling, Privacy Redact, Visual Crop, Encrypt, Unlock, Document Info, Metadata Editor, Text/HTML to PDF, and PDF to Text/Images—as well as the PDF reader (Day/Night/Sepia modes, Dual-Page Spread, Auto-Scroll, and Voice Read-Aloud) run offline with zero document uploads.</p>
             </div>
         </section>
 
         <section>
             <h2>1. Information We Do Not Collect</h2>
-            <p>Because PDFCraft Pro operates entirely offline and on-device, we do not collect any personal data or documents. Specifically, this means:</p>
             <ul>
-                <li><strong>No Document Data:</strong> Your PDF files are never uploaded, sent, or processed on any remote server.</li>
-                <li><strong>No Personal Identifiers:</strong> We do not collect names, email addresses, phone numbers, or physical locations.</li>
-                <li><strong>No Account Required:</strong> You do not need to register or create an account to use any of our features.</li>
-                <li><strong>No Usage Tracking:</strong> We do not track individual user behavior or compile personalized telemetry logs.</li>
+                <li><strong>No Document Contents:</strong> Your PDFs, images, signatures, form entries, redactions, and notes never leave your device.</li>
+                <li><strong>No Account Required:</strong> PDFCraft does not ask you to register, sign in, or submit personal identifiers.</li>
+                <li><strong>No Behavioral Tracking:</strong> We do not sell, rent, or share personal data with data brokers or advertising networks.</li>
             </ul>
         </section>
 
         <section>
-            <h2>2. Device Permissions and Usage</h2>
-            <p>To provide local PDF utility services, the application requires specific system access, managed via safe standard runtime request flows:</p>
+            <h2>2. Local Storage &amp; Preferences</h2>
+            <p>PDFCraft stores the following strictly on your device to support core functionality:</p>
             <ul>
-                <li><strong>Storage Access (Media/Documents Picker):</strong> Used solely to allow you to select source PDF documents from your device and to save the processed results back to your device's storage.</li>
-                <li><strong>Notification Permissions:</strong> Used purely to notify you of successful long-running local operations (e.g., merging multiple heavy PDFs) and saving of output files.</li>
+                <li><strong>Exported Files &amp; History:</strong> Paths and metadata of files you choose to create, stored in an on-device Room database.</li>
+                <li><strong>Reader &amp; Library Preferences:</strong> Reading position, bookmarks, dual-page and auto-scroll settings, starred files, folders, color tags, and theme preference.</li>
+                <li><strong>Saved Signatures:</strong> Optional signature drawings kept solely in private app storage until you delete them.</li>
+            </ul>
+            <p>You can clear temporary cache files anytime in <em>Settings</em> or remove all app data via Android system settings or by uninstalling PDFCraft.</p>
+        </section>
+
+        <section>
+            <h2>3. Permissions &amp; System Access</h2>
+            <ul>
+                <li><strong>System Document &amp; Photo Pickers (SAF):</strong> PDFCraft uses Android's standard Document Picker and Photo Picker so you choose only the specific files or images you want to process—without broad media or storage permissions.</li>
+                <li><strong>Text-to-Speech &amp; Print Services:</strong> Handled locally by Android's built-in TTS engine and Print Framework when you tap Read Aloud or Print.</li>
             </ul>
         </section>
 
         <section>
-            <h2>3. Third-Party Services</h2>
-            <p>We do not integrate third-party trackers, analytics suites, or ad-networks that harvest user data. All processing is powered entirely by open-source libraries (such as Apache PDFBox) working locally within the secure sandbox of the Android OS.</p>
+            <h2>4. Optional In-App Purchases &amp; Platform Services</h2>
+            <ul>
+                <li><strong>Google Play Billing (Optional Tips):</strong> If you voluntarily choose to leave a one-time tip in <em>Settings</em>, payment processing is handled securely by Google Play. PDFCraft never sees or stores your payment card details.</li>
+                <li><strong>Open-Source Engine:</strong> Local PDF rendering and editing run using on-device Android libraries and Apache PDFBox within Android's application sandbox.</li>
+            </ul>
         </section>
 
         <section>
-            <h2>4. Compliance (GDPR &amp; CCPA)</h2>
-            <p>We are fully compliant with major global privacy laws, including the European Union General Data Protection Regulation (GDPR) and the California Consumer Privacy Act (CCPA). Because we do not collect, process, or sell any personal data, your privacy rights are automatically and inherently protected when using PDFCraft Pro.</p>
+            <h2>5. Children's Privacy</h2>
+            <p>PDFCraft is a general-purpose document utility and does not knowingly collect personal information from children under 13 (or the applicable age of consent in your jurisdiction).</p>
         </section>
 
         <section>
-            <h2>5. Changes to This Policy</h2>
-            <p>We may update our Privacy Policy from time to time. Since we do not collect email addresses or push notifications for marketing, any updates will be made available directly inside this page in subsequent application versions.</p>
+            <h2>6. International Privacy Rights (GDPR &amp; CCPA)</h2>
+            <p>Because PDFCraft does not collect, upload, or sell personal data or document contents, rights to access, deletion, portability, and non-sale under GDPR, UK GDPR, and CCPA/CPRA are inherently upheld on your device.</p>
         </section>
 
         <section>
-            <h2>6. Contact Us</h2>
-            <p>If you have any questions or concerns regarding this offline privacy stance, feel free to contact us through our app store platform listing or email our support address.</p>
+            <h2>7. Changes to This Policy</h2>
+            <p>We may update this Privacy Policy when new features are introduced. Updates will be reflected in the Effective Date above and included inside the app under <em>Settings &rarr; Privacy Policy</em>.</p>
+        </section>
+
+        <section>
+            <h2>8. Contact Us</h2>
+            <p>If you have any questions about this Privacy Policy, please contact us at <a href="mailto:tuyenctbk@gmail.com">tuyenctbk@gmail.com</a>.</p>
         </section>
 
         <footer>
-            <p>PDFCraft Pro — On-Device Document Utilities</p>
+            <p>PDFCraft &mdash; Offline PDF Reader &amp; Document Studio</p>
             <p>&copy; 2026 PDFCraft. All rights reserved.</p>
         </footer>
     </div>

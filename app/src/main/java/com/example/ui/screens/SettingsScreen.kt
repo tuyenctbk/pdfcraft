@@ -88,14 +88,6 @@ fun SettingsScreen(
             }
 
             item {
-                BuyMeACoffeeCard(
-                    onOpenDialog = { viewModel.openDonationDialog() },
-                    onShowMessage = { msg -> viewModel.showUserMessage(msg) },
-                    modifier = Modifier.staggeredEntrance(1)
-                )
-            }
-
-            item {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -362,6 +354,15 @@ fun SettingsScreen(
                         }
                     }
                 }
+            }
+
+            item {
+                BuyMeACoffeeCard(
+                    showHeader = false,
+                    onOpenDialog = { viewModel.openDonationDialog() },
+                    onShowMessage = { msg -> viewModel.showUserMessage(msg) },
+                    modifier = Modifier.staggeredEntrance(6)
+                )
             }
 
             item {

@@ -137,7 +137,7 @@ fun OnboardingScreen(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Image(
-                        painter = painterResource(id = R.drawable.ic_pdfcraft_emblem_1795782138112),
+                        painter = painterResource(id = R.drawable.ic_pdfcraft_emblem),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier

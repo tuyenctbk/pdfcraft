@@ -92,7 +92,7 @@ fun MetadataScreen(
                     Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
                             onClick = { viewModel.setActiveTool(null) },
-                            modifier = Modifier.size(36.dp).testTag("metadata_back_button")
+                            modifier = Modifier.testTag("metadata_back_button")
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,

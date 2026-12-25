@@ -125,7 +125,7 @@ fun AppNavigationRail(
     ) {
         Spacer(modifier = Modifier.height(20.dp))
         Image(
-            painter = painterResource(id = R.drawable.ic_pdfcraft_emblem_1795782138112),
+            painter = painterResource(id = R.drawable.ic_pdfcraft_emblem),
             contentDescription = stringResource(R.string.cd_studio_logo),
             contentScale = ContentScale.Crop,
             modifier = Modifier

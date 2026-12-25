@@ -175,8 +175,7 @@ fun RotateScreen(
                                 showPreview = true
                             },
                             modifier = Modifier
-                                .padding(end = 8.dp)
-                                .size(36.dp)
+                                .padding(end = 4.dp)
                                 .testTag("preview_rotate_source_button")
                         ) {
                             Icon(
@@ -424,9 +423,7 @@ fun RotateScreen(
                                 if (pageRotations.isNotEmpty() && pageRotations.any { it.value % 360 != 0 }) {
                                     IconButton(
                                         onClick = { viewModel.resetRotatePageRotations() },
-                                        modifier = Modifier
-                                            .size(34.dp)
-                                            .testTag("reset_rotations_button")
+                                        modifier = Modifier.testTag("reset_rotations_button")
                                     ) {
                                         Icon(Icons.Default.RestartAlt, contentDescription = stringResource(R.string.rotate_reset_rotations), tint = MaterialTheme.colorScheme.error)
                                     }
@@ -435,9 +432,7 @@ fun RotateScreen(
                                 if (deletedPages.isNotEmpty()) {
                                     IconButton(
                                         onClick = { viewModel.restoreAllDeletedRotatePages() },
-                                        modifier = Modifier
-                                            .size(34.dp)
-                                            .testTag("restore_deleted_rotate_pages_button")
+                                        modifier = Modifier.testTag("restore_deleted_rotate_pages_button")
                                     ) {
                                         Icon(Icons.Default.RestoreFromTrash, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                                     }

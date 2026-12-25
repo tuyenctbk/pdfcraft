@@ -250,8 +250,6 @@
     <!-- Text to PDF Tool -->
     <string name="text_to_pdf_generating">Generating PDF...</string>
     <string name="text_to_pdf_convert_button">Convert to PDF (%1$d Lines)</string>
-    <string name="text_to_pdf_sample_notes">Sample Notes</string>
-    <string name="text_to_pdf_sample_csv">Sample CSV</string>
     <string name="text_to_pdf_header_title_label">Page Header Title (Optional)</string>
     <string name="text_to_pdf_header_title_placeholder">e.g. Weekly Meeting Minutes</string>
     <string name="text_to_pdf_include_page_numbers">Include Page Numbers Footer</string>
@@ -261,8 +259,6 @@
     <!-- HTML to PDF Tool -->
     <string name="html_to_pdf_converting">Converting HTML...</string>
     <string name="html_to_pdf_convert_button">Convert HTML to PDF</string>
-    <string name="html_to_pdf_sample_report">Report HTML</string>
-    <string name="html_to_pdf_sample_article">Article HTML</string>
     <string name="html_to_pdf_header_title">Document Header Title</string>
 
     <!-- PDF to Text Tool -->
@@ -352,7 +348,7 @@
     <string name="nav_library">Library</string>
     <string name="nav_settings">Settings</string>
     <string name="support_dev_title">Support Developer</string>
-    <string name="support_dev_subtitle" formatted="false">PDFCraft is 100% free, offline, and private with no subscriptions. If this app helps your workflow, please consider buying a coffee to support development!</string>
+    <string name="support_dev_subtitle" formatted="false">PDFCraft works offline with no account or subscriptions. Optional tips help fund updates.</string>
     <string name="support_coffee_small">Buy a Coffee ($3)</string>
     <string name="support_coffee_medium">Buy a Lunch ($5)</string>
     <string name="support_coffee_large">Super Supporter ($10)</string>
@@ -432,7 +428,7 @@
     <string name="settings_default_app_title">Default PDF App &amp; Association</string>
     <string name="settings_default_app_desc">PDFCraft is registered as a system PDF viewer. When opening any PDF file from your device file manager or email, you can select PDFCraft and tap \'Always\' to set it as your default PDF viewer.</string>
     <string name="settings_manage_default_app">Manage Default App Settings</string>
-    <string name="settings_about_app_title">About PDFCraft Pro</string>
+    <string name="settings_about_app_title">About PDFCraft</string>
     <string name="settings_about_app_desc">Version %1$s • Built with Jetpack Compose &amp; Apache PDFBox.</string>
     <string name="settings_manage_settings_error">Could not open application settings</string>
     <string name="op_processing_pdf">Processing PDF</string>
@@ -468,7 +464,6 @@
     <string name="support_crypto_desc">Decentralized support for private, open utilities</string>
     <string name="support_crypto_copied">Wallet address copied to clipboard!</string>
     <string name="support_kofi_button">Support on Ko-fi</string>
-    <string name="tool_try_sample_document">Try With Sample Document</string>
 
     <string name="action_select">Select</string>
     <string name="recent_history_title">Recent History</string>
@@ -869,4 +864,363 @@
     <string name="preview_load_error">Failed to load document: %1$s</string>
     <string name="preview_render_error">Render error: %1$s</string>
     <string name="completed_saved_to_downloads">%1$s • Saved to Downloads/PDFCraft</string>
+
+    <!-- Unlock PDF & Reader Utility -->
+    <string name="tool_unlock_title">Unlock PDF</string>
+    <string name="tool_unlock_desc">Remove password &amp; permission locks</string>
+    <string name="unlock_title">Unlock PDF</string>
+    <string name="unlock_subtitle">Remove PDF password &amp; restrictions offline</string>
+    <string name="unlock_empty_title">Unlock Protected PDF</string>
+    <string name="unlock_empty_desc">Select any password-protected or restricted PDF to remove its open password and editing limits permanently on your device.</string>
+    <string name="unlock_open_file">Open Protected PDF</string>
+    <string name="unlock_status_locked_title">Open Password Required</string>
+    <string name="unlock_status_locked_desc">Enter the PDF password below to decrypt and save an unlocked copy.</string>
+    <string name="unlock_status_restricted_title">Permission Lock Detected</string>
+    <string name="unlock_status_restricted_desc">This PDF opens without a password but has editing/printing limits. Tap Unlock to strip all restrictions.</string>
+    <string name="unlock_status_unlocked_title">No Encryption Found</string>
+    <string name="unlock_status_unlocked_desc">This PDF is not password-protected or restricted.</string>
+    <string name="unlock_password_label">PDF Password</string>
+    <string name="unlock_password_optional_label">Password (Optional)</string>
+    <string name="unlock_password_placeholder">Enter document password</string>
+    <string name="unlock_button">Unlock &amp; Save PDF</string>
+    <string name="unlock_wrong_password">Incorrect password. Please check and try again.</string>
+    <string name="unlock_viewer_cta">This PDF is password-protected</string>
+    <string name="unlock_viewer_action">Unlock PDF Now</string>
+    <string name="viewer_layout_paged">Swipe Pages</string>
+    <string name="viewer_layout_scroll">Vertical Scroll</string>
+    <string name="viewer_bookmark_add">Bookmark Page</string>
+    <string name="viewer_bookmark_remove">Remove Bookmark</string>
+    <string name="viewer_bookmarks_count">Bookmarks (%1$d)</string>
+    <string name="viewer_bookmarks_empty">No bookmarks saved yet. Tap the bookmark icon on any page to save it here.</string>
+    <string name="viewer_resumed_page">Resumed at page %1$d</string>
+    <string name="viewer_start_over">Page 1</string>
+    <string name="viewer_jump_page_title">Go to Page</string>
+    <string name="viewer_jump_page_hint">Page number (1 - %1$d)</string>
+    <string name="viewer_action_go">Go</string>
+    <string name="recent_continue_page">Continue p. %1$d</string>
+
+    <!-- Drawable Signature Pad, Visual Placement, Scan Studio & PDF Outline -->
+    <string name="action_undo">Undo</string>
+    <string name="sign_handwritten_section_title">Handwritten Signature</string>
+    <string name="sign_draw_button">Draw Signature</string>
+    <string name="sign_redraw_button">Redraw Signature</string>
+    <string name="sign_saved_signatures_label">Saved Signatures (Tap to reuse)</string>
+    <string name="sign_pad_title">Draw Your Signature</string>
+    <string name="sign_pad_hint">Sign above using your finger or stylus</string>
+    <string name="sign_pad_placeholder">Draw signature here</string>
+    <string name="sign_save_for_reuse">Save for reuse</string>
+    <string name="sign_pad_apply">Apply Signature</string>
+    <string name="sign_placement_section_title">Page &amp; Position</string>
+    <string name="sign_target_page_label">Sign Page %1$d of %2$d</string>
+    <string name="sign_place_visually_button">Tap or Drag on Page</string>
+    <string name="sign_place_dialog_title">Position Signature</string>
+    <string name="sign_place_dialog_hint">Tap anywhere or drag box to place</string>
+    <string name="sign_preview_stamp_label">Signature Stamp</string>
+    <string name="sign_drag_hint">Drag to move</string>
+    <string name="sign_size_label">Size</string>
+    <string name="sign_preset_bottom_left">Bot Left</string>
+    <string name="sign_preset_bottom_center">Bot Mid</string>
+    <string name="sign_preset_bottom_right">Bot Right</string>
+    <string name="sign_preset_center">Center</string>
+    <string name="sign_include_stamp_label">Include signer name caption under signature</string>
+    <string name="sign_include_date_label">Include signature timestamp</string>
+
+    <string name="scan_paper_size_label">Paper Size</string>
+    <string name="scan_orientation_label">Orientation</string>
+    <string name="scan_margin_label">Page Margin</string>
+    <string name="scan_filter_all_label">All pages:</string>
+    <string name="scan_filter_original">Original</string>
+    <string name="scan_filter_enhanced">Doc Boost</string>
+    <string name="scan_filter_grayscale">Grayscale</string>
+    <string name="scan_filter_bw">B&amp;W Scan</string>
+    <string name="scan_size_auto">Auto Fit</string>
+    <string name="scan_size_a4">A4</string>
+    <string name="scan_size_letter">Letter</string>
+    <string name="scan_orient_auto">Auto</string>
+    <string name="scan_orient_portrait">Portrait</string>
+    <string name="scan_orient_landscape">Landscape</string>
+    <string name="scan_margin_none">None</string>
+    <string name="scan_margin_standard">Standard</string>
+    <string name="scan_margin_wide">Wide</string>
+
+    <string name="viewer_outline_label">Outline</string>
+    <string name="viewer_outline_count">Outline (%1$d)</string>
+    <string name="viewer_outline_title">Table of Contents</string>
+    <string name="viewer_outline_empty">This PDF does not contain an embedded table of contents.</string>
+    <string name="viewer_outline_page_short">p. %1$d</string>
+
+    <!-- PDF Form Filling & Text Annotations -->
+    <string name="action_apply">Apply</string>
+    <string name="common_output_filename">Output File Name</string>
+    <string name="common_processing">Processing...</string>
+    <string name="viewer_previous_page">Previous Page</string>
+    <string name="viewer_next_page">Next Page</string>
+    <string name="tool_fill_form_title">Fill &amp; Annotate</string>
+    <string name="tool_fill_form_desc">Tap to add text, dates, checkmarks &amp; highlights</string>
+    <string name="fill_form_title">Fill &amp; Annotate</string>
+    <string name="fill_form_subtitle">Tap anywhere to fill forms &amp; add notes</string>
+    <string name="fill_form_empty_title">Fill Forms &amp; Annotate PDF</string>
+    <string name="fill_form_empty_desc" formatted="false">Open any PDF and tap anywhere on a page to place text, dates, checkmarks, X marks, or highlights — 100% offline.</string>
+    <string name="fill_form_open_file">Open PDF to Fill</string>
+    <string name="fill_form_tap_hint">Tap anywhere on the page to place. Drag any mark to reposition.</string>
+    <string name="fill_tool_text">Text</string>
+    <string name="fill_tool_date">Date</string>
+    <string name="fill_tool_check">Check</string>
+    <string name="fill_tool_cross">Cross</string>
+    <string name="fill_tool_highlight">Highlight</string>
+    <string name="fill_color_ink">Dark Ink</string>
+    <string name="fill_color_blue">Blue Ink</string>
+    <string name="fill_color_red">Red Ink</string>
+    <string name="fill_color_green">Green Ink</string>
+    <string name="fill_color_amber">Highlight Yellow</string>
+    <string name="fill_form_clear_all">Clear all annotations</string>
+    <string name="fill_form_edit_text">Edit Text</string>
+    <string name="fill_form_add_text_title">Add Text Annotation</string>
+    <string name="fill_form_text_label">Text</string>
+    <string name="fill_form_text_placeholder">Type name, value, or note...</string>
+    <string name="fill_form_insert_today">Insert Today</string>
+    <string name="fill_form_bold">Bold</string>
+    <string name="fill_form_size_down">Decrease size</string>
+    <string name="fill_form_size_up">Increase size</string>
+    <string name="fill_form_annotations_count">%1$d marks placed</string>
+    <string name="fill_form_save_button">Save Filled PDF (%1$d)</string>
+
+    <!-- Home Screen Quick-Action Shortcuts -->
+    <string name="shortcut_fill_short">Fill PDF</string>
+    <string name="shortcut_fill_long">Fill &amp; Annotate PDF</string>
+    <string name="shortcut_scan_short">Scan PDF</string>
+    <string name="shortcut_scan_long">Scan Photos to PDF</string>
+    <string name="shortcut_sign_short">Sign PDF</string>
+    <string name="shortcut_sign_long">Sign a PDF Document</string>
+    <string name="shortcut_merge_short">Merge PDF</string>
+    <string name="shortcut_merge_long">Merge PDF Files</string>
+
+    <!-- ViewModel Status & Processing Messages -->
+    <string name="vm_temp_files_cleared">Temporary cache cleared.</string>
+    <string name="vm_deleted_recent_items">Removed %1$d recent items.</string>
+    <string name="vm_removed_recent_file">Removed from recent files.</string>
+    <string name="vm_recent_cleared">Recent files history cleared.</string>
+    <string name="vm_pdf_deleted">PDF file deleted.</string>
+    <string name="vm_project_deleted">Project removed from library.</string>
+    <string name="vm_history_cleared">Project library cleared.</string>
+    <string name="vm_file_not_found">File could not be found on device.</string>
+    <string name="vm_renamed_file">Renamed to %1$s</string>
+    <string name="vm_rename_failed">Failed to rename file.</string>
+    <string name="vm_bulk_renaming">Renaming %1$d files...</string>
+    <string name="vm_bulk_renamed_success">Renamed %1$d files successfully.</string>
+    <string name="vm_saved_to_gallery">Saved %1$s to Gallery.</string>
+    <string name="vm_save_gallery_failed">Could not save image to Gallery.</string>
+    <string name="vm_saved_to_downloads">Saved %1$s to Downloads/PDFCraft.</string>
+    <string name="vm_save_downloads_failed">Could not save PDF to Downloads.</string>
+    <string name="vm_share_failed">Unable to share file: %1$s</string>
+    <string name="vm_scanning_images">Scanning extracted images...</string>
+    <string name="vm_found_images">Found %1$d extracted images.</string>
+    <string name="vm_saving_image">Saving image to Gallery...</string>
+    <string name="vm_importing_thumbnails">Importing pages &amp; thumbnails...</string>
+    <string name="vm_added_items_studio">Added %1$d page(s) to Page Studio.</string>
+    <string name="vm_added_docs_merge">Added %1$d PDF document(s) for merge.</string>
+    <string name="vm_select_at_least_one_page">Select at least one page to continue.</string>
+    <string name="vm_select_pdf_first">Please select a PDF file first.</string>
+    <string name="vm_enter_password_first">Please enter a password first.</string>
+    <string name="vm_select_image_first">Please select at least one image first.</string>
+    <string name="vm_enter_text_first">Please enter some text first.</string>
+    <string name="vm_enter_html_first">Please enter HTML content first.</string>
+    <string name="vm_add_annotation_first">Tap anywhere on the page to place at least one annotation first.</string>
+    <string name="vm_min_one_page_remain">At least 1 page must remain in the document.</string>
+    <string name="vm_kept_one_page">Kept 1 remaining page in the document.</string>
+    <string name="vm_no_rotation_changes">No page rotation or deletion changes to apply.</string>
+    <string name="vm_reading_pdf">Reading PDF document...</string>
+    <string name="vm_analyzing_pdf">Analyzing PDF structure...</string>
+    <string name="vm_merging_pages">Merging %1$d pages into PDF...</string>
+    <string name="vm_merging_files">Merging %1$d PDF files...</string>
+    <string name="vm_splitting_pages">Extracting %1$d selected pages...</string>
+    <string name="vm_compressing_file">Compressing %1$d/%2$d: %3$s...</string>
+    <string name="vm_optimizing_pdf">Optimizing &amp; compressing PDF...</string>
+    <string name="vm_extracting_images">Extracting pages as %1$s images...</string>
+    <string name="vm_encrypting_pdf">Encrypting PDF with 128-bit AES...</string>
+    <string name="vm_inspecting_security">Checking PDF encryption status...</string>
+    <string name="vm_decrypting_pdf">Unlocking &amp; decrypting PDF...</string>
+    <string name="vm_applying_watermark">Applying watermark to PDF...</string>
+    <string name="vm_applying_signature">Embedding signature on page %1$d...</string>
+    <string name="vm_applying_annotations">Saving %1$d form annotations...</string>
+    <string name="vm_saving_metadata">Saving updated PDF metadata...</string>
+    <string name="vm_applying_rotations">Applying page rotations &amp; changes...</string>
+    <string name="vm_converting_scans">Converting %1$d scans to PDF...</string>
+    <string name="vm_adding_page_numbers">Stamping page numbers on PDF...</string>
+    <string name="vm_converting_text">Converting text into PDF...</string>
+    <string name="vm_extracting_text">Extracting text from PDF...</string>
+    <string name="vm_rendering_images">Rendering PDF pages to images...</string>
+    <string name="vm_converting_html">Converting HTML to PDF...</string>
+    <string name="vm_export_saved_summary">Saved %1$s (%2$s)</string>
+    <string name="vm_split_separate_summary">Exported %1$d individual PDF files.</string>
+    <string name="vm_compress_saved_summary">Compressed %1$s → %2$s (%3$d%% smaller)</string>
+    <string name="vm_compress_already_compact">Saved %1$s (%2$s) — already compact</string>
+    <string name="vm_batch_compress_summary">Compressed %1$d of %2$d files (saved %3$s)</string>
+    <string name="vm_batch_compress_none">No files could be compressed.</string>
+    <string name="vm_extracted_images_summary">Extracted %1$d %2$s image(s).</string>
+    <string name="vm_rendered_images_summary">Rendered %1$d page image(s).</string>
+    <string name="vm_imported_text_chars">Imported %1$d characters.</string>
+    <string name="vm_extracted_text_chars">Extracted %1$d characters.</string>
+    <string name="vm_error_load_pdf">Failed to load PDF: %1$s</string>
+    <string name="vm_error_operation_failed">Operation failed: %1$s</string>
+
+    <!-- v2.0.0 Privacy Redact, Visual Crop, Favorites & Hub Customization -->
+    <string name="action_previous">Previous</string>
+    <string name="action_next">Next</string>
+    <string name="common_page_of">Page %1$d of %2$d</string>
+
+    <string name="tool_redact_title">Privacy Redact</string>
+    <string name="tool_redact_desc">Black out &amp; permanently flatten sensitive text</string>
+    <string name="redact_title">Privacy Redact</string>
+    <string name="redact_subtitle">Draw blackout boxes &amp; flatten pages offline</string>
+    <string name="redact_empty_title">Redact Sensitive PDF Content</string>
+    <string name="redact_empty_desc">Open a PDF and drag blackout boxes over names, numbers, or clauses. Redacted pages are permanently flattened so hidden text cannot be copied.</string>
+    <string name="redact_privacy_banner">Irreversible privacy mode: redacted pages are flattened into pixels so hidden text cannot be selected or recovered.</string>
+    <string name="redact_color_black">Solid Black</string>
+    <string name="redact_color_slate">Dark Slate</string>
+    <string name="redact_color_whiteout">White-Out</string>
+    <string name="redact_drag_hint">Drag on the page to draw a blackout box, or tap to place &amp; select.</string>
+    <string name="redact_boxes_count">%1$d boxes</string>
+    <string name="redact_selected_box_title">Adjust Selected Box</string>
+    <string name="redact_box_width">Width</string>
+    <string name="redact_box_height">Height</string>
+    <string name="redact_apply_button">Redact &amp; Flatten PDF</string>
+    <string name="vm_add_redaction_first">Draw at least one redaction box on a page first.</string>
+    <string name="vm_applying_redactions">Flattening %1$d redaction box(es)...</string>
+
+    <string name="tool_crop_title">Crop Pages</string>
+    <string name="tool_crop_desc">Trim page margins visually for single or all pages</string>
+    <string name="crop_title">Crop PDF Pages</string>
+    <string name="crop_subtitle">Trim borders visually with precision margins</string>
+    <string name="crop_empty_title">Visual PDF Page Cropping</string>
+    <string name="crop_empty_desc">Open a PDF to trim unwanted borders, headers, or margins visually on one page or across the entire document.</string>
+    <string name="crop_scope_all_pages">All Pages</string>
+    <string name="crop_scope_current_page">Current Page</string>
+    <string name="crop_kept_percent">%1$d%% kept</string>
+    <string name="crop_preset_reset">Reset</string>
+    <string name="crop_preset_trim_5" formatted="false">Trim 5%</string>
+    <string name="crop_preset_trim_10" formatted="false">Trim 10%</string>
+    <string name="crop_preset_header_footer">Headers/Footers</string>
+    <string name="crop_margins_title">Precision Margins</string>
+    <string name="crop_margin_top">Top</string>
+    <string name="crop_margin_bottom">Bottom</string>
+    <string name="crop_margin_left">Left</string>
+    <string name="crop_margin_right">Right</string>
+    <string name="crop_apply_button">Save Cropped PDF</string>
+    <string name="vm_adjust_crop_margins_first">Adjust at least one margin before cropping.</string>
+    <string name="vm_cropping_pdf">Cropping PDF pages...</string>
+
+    <string name="favorites_filter_starred">Starred</string>
+    <string name="favorites_added_msg">Added to Starred files.</string>
+    <string name="favorites_removed_msg">Removed from Starred files.</string>
+    <string name="favorites_empty_title">No Starred Files Yet</string>
+    <string name="favorites_empty_desc">Tap the star icon on any recent or saved PDF to pin it here for instant access.</string>
+
+    <string name="hub_customize_tools_title">Customize Quick Actions</string>
+    <string name="hub_customize_tools_subtitle">Pin your favorite tools to the Hub (%1$d/%2$d selected)</string>
+    <string name="hub_customize_min_reached">Keep at least %1$d tools pinned on the Hub.</string>
+    <string name="hub_customize_max_reached">You can pin up to %1$d tools on the Hub.</string>
+    <string name="hub_customize_reset_done">Quick Actions restored to default tools.</string>
+
+    <string name="tool_organize_pages_title">Page Organizer</string>
+    <string name="tool_organize_pages_desc">Reorder, duplicate, rotate, delete, and insert blank pages</string>
+    <string name="organizer_pages_summary">%1$d pages in studio</string>
+    <string name="organizer_selected_summary">%1$d of %2$d selected</string>
+    <string name="organizer_empty_title">Visual Page Organizer Studio</string>
+    <string name="organizer_empty_desc">Rearrange pages in a visual grid, duplicate or rotate individual pages, append another PDF, or insert blank, lined, and grid pages.</string>
+    <string name="organizer_select_pdf_btn">Select PDF to Organize</string>
+    <string name="organizer_start_blank_btn">Start with Blank Page</string>
+    <string name="organizer_insert_blank">Insert Page</string>
+    <string name="organizer_append_pdf">Append PDF</string>
+    <string name="organizer_reverse_order">Reverse</string>
+    <string name="organizer_batch_count">%1$d selected</string>
+    <string name="organizer_rotate_page">Rotate 90°</string>
+    <string name="organizer_duplicate_page">Duplicate</string>
+    <string name="organizer_move_earlier">Move Earlier</string>
+    <string name="organizer_move_later">Move Later</string>
+    <string name="organizer_page_preview_cd">Page %1$d preview</string>
+    <string name="organizer_export_cta">Save Organized PDF (%1$d pages)</string>
+    <string name="organizer_insert_dialog_title">Insert New Page</string>
+    <string name="organizer_insert_dialog_desc">Choose a paper style matched to your document size.</string>
+    <string name="organizer_style_blank">Blank</string>
+    <string name="organizer_style_blank_desc">Clean white page for notes or dividers</string>
+    <string name="organizer_style_lined">Lined</string>
+    <string name="organizer_style_lined_desc">Ruled notebook sheet with left margin</string>
+    <string name="organizer_style_grid">Grid</string>
+    <string name="organizer_style_grid_desc">Light engineering &amp; sketch graph paper</string>
+    <string name="organizer_cannot_delete_last">At least one page must remain in the PDF.</string>
+    <string name="organizer_appended_pages_msg">Added %1$d pages from %2$s.</string>
+    <string name="vm_organizing_pages">Building organized PDF (%1$d pages)...</string>
+
+    <string name="library_folders_section_title">Folders &amp; Tags</string>
+    <string name="library_new_folder">New Folder</string>
+    <string name="library_folder_all">All Files</string>
+    <string name="library_new_tag">New Tag</string>
+    <string name="library_create_folder_title">Create Folder</string>
+    <string name="library_edit_folder_title">Edit Folder</string>
+    <string name="library_folder_name_label">Folder name</string>
+    <string name="library_folder_name_placeholder">e.g., Contracts, Taxes 2026</string>
+    <string name="library_pick_color">Accent Color</string>
+    <string name="library_delete_folder_btn">Delete Folder</string>
+    <string name="library_create_tag_title">Create Color Tag</string>
+    <string name="library_tag_name_label">Tag name</string>
+    <string name="library_tag_name_placeholder">e.g., Urgent, Tax, Signed</string>
+    <string name="library_assign_folder">Folder</string>
+    <string name="library_no_folder">No Folder</string>
+    <string name="library_assign_tags">Color Tags</string>
+    <string name="library_organize_file">Folders &amp; Tags</string>
+    <string name="library_bulk_organize_title">Organize %1$d Selected Files</string>
+    <string name="library_delete_tag_title">Delete Tag \"%1$s\"?</string>
+    <string name="library_delete_tag_confirm">This tag will be removed from all tagged files. Your PDF files will not be deleted.</string>
+    <string name="library_folder_created_msg">Created folder \"%1$s\".</string>
+    <string name="library_folder_duplicate_msg">Please choose a unique folder name.</string>
+    <string name="library_folder_deleted_msg">Folder deleted.</string>
+    <string name="library_moved_files_to_folder">Moved %1$d file(s) to %2$s.</string>
+    <string name="library_removed_from_folder">Removed %1$d file(s) from folder.</string>
+    <string name="library_tag_created_msg">Created tag \"%1$s\".</string>
+    <string name="library_tag_duplicate_msg">Please choose a unique tag name.</string>
+    <string name="library_tag_deleted_msg">Tag deleted.</string>
+    <string name="library_tagged_files_msg">Tagged %1$d file(s) as %2$s.</string>
+
+    <string name="tool_markup_title">Markup &amp; Draw</string>
+    <string name="tool_markup_desc">Freehand pen, highlighter, arrows, boxes, and circles</string>
+    <string name="markup_marks_count">%1$d mark(s) total • %2$d on page</string>
+    <string name="markup_empty_title">Freehand Markup &amp; Highlight Studio</string>
+    <string name="markup_empty_desc">Draw freehand notes, highlight key lines, and place arrows, boxes, or circles on any PDF page.</string>
+    <string name="markup_select_pdf_cta">Select PDF to Markup</string>
+    <string name="markup_tool_pen">Pen</string>
+    <string name="markup_tool_highlighter">Highlighter</string>
+    <string name="markup_tool_arrow">Arrow</string>
+    <string name="markup_tool_box">Box</string>
+    <string name="markup_tool_ellipse">Circle</string>
+    <string name="markup_color_red">Red</string>
+    <string name="markup_color_yellow">Yellow</string>
+    <string name="markup_color_green">Green</string>
+    <string name="markup_color_blue">Blue</string>
+    <string name="markup_color_violet">Violet</string>
+    <string name="markup_color_orange">Orange</string>
+    <string name="markup_color_ink">Ink</string>
+    <string name="markup_color_white">White</string>
+    <string name="markup_redo">Redo</string>
+    <string name="markup_clear_page">Clear Page</string>
+    <string name="markup_stroke_size">Size: %1$d pt</string>
+    <string name="markup_canvas_hint">Drag on the page to draw, highlight, or place shapes.</string>
+    <string name="markup_save_cta">Save Marked PDF (%1$d marks)</string>
+    <string name="markup_add_stroke_first">Add at least one mark before saving.</string>
+    <string name="vm_saving_markup">Saving %1$d markup(s) to PDF...</string>
+
+    <string name="viewer_layout_single">1-Page</string>
+    <string name="viewer_layout_dual">2-Page Spread</string>
+    <string name="viewer_autoscroll_label">Auto-Scroll</string>
+    <string name="viewer_autoscroll_play">Resume Auto-Scroll</string>
+    <string name="viewer_autoscroll_pause">Pause Auto-Scroll</string>
+    <string name="viewer_autoscroll_slow">Slow</string>
+    <string name="viewer_autoscroll_medium">Med</string>
+    <string name="viewer_autoscroll_fast">Fast</string>
+
+    <string name="support_clip_label">Support link</string>
+    <string name="viewer_print_no_destination">No print destination available.</string>
+    <string name="pdf_to_text_clip_label">PDF text</string>
+    <string name="doc_info_clip_label">PDF report</string>
+    <string name="doc_info_report_footer">Generated by PDFCraft on Android</string>
 </resources>

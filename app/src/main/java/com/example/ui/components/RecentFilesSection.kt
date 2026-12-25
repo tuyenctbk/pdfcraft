@@ -69,9 +69,13 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -83,6 +87,18 @@ fun RecentFilesSection(
     val searchQuery by viewModel.recentSearchQuery.collectAsStateWithLifecycle()
     val selectedPaths by viewModel.selectedRecentPaths.collectAsStateWithLifecycle()
     val isMultiSelectMode by viewModel.isRecentMultiSelectMode.collectAsStateWithLifecycle()
+    val activeViewerFile by viewModel.activeViewerFile.collectAsStateWithLifecycle()
+    val favoriteFilePaths by viewModel.favoriteFilePaths.collectAsStateWithLifecycle()
+    var showOnlyStarred by remember { mutableStateOf(false) }
+
+    val visibleRecentFiles = remember(recentFiles, favoriteFilePaths, showOnlyStarred) {
+        val filtered = if (showOnlyStarred) {
+            recentFiles.filter { favoriteFilePaths.contains(it.filePath) }
+        } else {
+            recentFiles
+        }
+        filtered.sortedByDescending { favoriteFilePaths.contains(it.filePath) }
+    }
 
     if (recentFiles.isEmpty() && searchQuery.isBlank()) {
         return
@@ -160,7 +176,7 @@ fun RecentFilesSection(
                     if (isMultiSelectMode) {
                         IconButton(
                             onClick = { viewModel.selectAllRecentFiles(recentFiles) },
-                            modifier = Modifier.size(32.dp).testTag("select_all_recent_button")
+                            modifier = Modifier.testTag("select_all_recent_button")
                         ) {
                             Icon(Icons.Default.SelectAll, contentDescription = stringResource(R.string.action_select_all), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                         }
@@ -168,7 +184,7 @@ fun RecentFilesSection(
                         if (selectedPaths.isNotEmpty()) {
                             IconButton(
                                 onClick = { viewModel.deleteSelectedRecentFiles() },
-                                modifier = Modifier.size(32.dp).testTag("delete_selected_recent_button")
+                                modifier = Modifier.testTag("delete_selected_recent_button")
                             ) {
                                 Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.action_delete), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
                             }
@@ -176,7 +192,7 @@ fun RecentFilesSection(
 
                         IconButton(
                             onClick = { viewModel.toggleRecentMultiSelectMode() },
-                            modifier = Modifier.size(32.dp).testTag("exit_multi_select_button")
+                            modifier = Modifier.testTag("exit_multi_select_button")
                         ) {
                             Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_close), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                         }
@@ -227,8 +243,8 @@ fun RecentFilesSection(
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(16.dp)) },
                 trailingIcon = if (searchQuery.isNotBlank()) {
                     {
-                        IconButton(onClick = { viewModel.setRecentSearchQuery("") }, modifier = Modifier.size(20.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear_search), modifier = Modifier.size(14.dp))
+                        IconButton(onClick = { viewModel.setRecentSearchQuery("") }) {
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear_search), modifier = Modifier.size(16.dp))
                         }
                     }
                 } else null,
@@ -245,11 +261,40 @@ fun RecentFilesSection(
                     .testTag("recent_files_search_bar")
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
-            if (recentFiles.isEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilterChip(
+                    selected = showOnlyStarred,
+                    onClick = { showOnlyStarred = !showOnlyStarred },
+                    label = { Text(stringResource(R.string.favorites_filter_starred), fontSize = 11.sp) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = if (showOnlyStarred) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                            contentDescription = null,
+                            tint = if (showOnlyStarred) Color(0xFFF59E0B) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    },
+                    modifier = Modifier.testTag("recent_starred_filter_chip")
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            if (visibleRecentFiles.isEmpty()) {
                 Text(
-                    text = if (searchQuery.isNotBlank()) stringResource(R.string.recent_no_match, searchQuery) else stringResource(R.string.hub_empty_recent),
+                    text = when {
+                        showOnlyStarred -> stringResource(R.string.favorites_empty_title)
+                        searchQuery.isNotBlank() -> stringResource(R.string.recent_no_match, searchQuery)
+                        else -> stringResource(R.string.hub_empty_recent)
+                    },
                     style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
@@ -258,11 +303,13 @@ fun RecentFilesSection(
                     contentPadding = PaddingValues(horizontal = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    items(recentFiles, key = { it.filePath }) { item ->
+                    items(visibleRecentFiles, key = { it.filePath }) { item ->
                         RecentFileCard(
                             item = item,
                             isMultiSelectMode = isMultiSelectMode,
                             isSelected = selectedPaths.contains(item.filePath),
+                            isFavorite = favoriteFilePaths.contains(item.filePath),
+                            onToggleFavorite = { viewModel.toggleFavoriteFile(item.filePath) },
                             onToggleSelection = { viewModel.toggleRecentFileSelection(item.filePath) },
                             onInspectMetadata = {
                                 if (isMultiSelectMode) {
@@ -273,6 +320,9 @@ fun RecentFilesSection(
                             },
                             onOpenViewer = { viewModel.openInViewer(item.filePath) },
                             onRemove = { viewModel.removeRecentFile(item.filePath) },
+                            savedPageIndex = remember(item.filePath, activeViewerFile) {
+                                viewModel.readerProgressStore.getLastPageIndex(item.filePath)
+                            },
                             modifier = Modifier.animateItem()
                         )
                     }
@@ -367,10 +417,13 @@ fun RecentFileCard(
     item: RecentFileEntity,
     isMultiSelectMode: Boolean = false,
     isSelected: Boolean = false,
+    isFavorite: Boolean = false,
+    onToggleFavorite: () -> Unit = {},
     onToggleSelection: () -> Unit = {},
     onInspectMetadata: () -> Unit,
     onOpenViewer: () -> Unit,
     onRemove: () -> Unit,
+    savedPageIndex: Int = 0,
     modifier: Modifier = Modifier
 ) {
     val fileExists by produceState(initialValue = true, key1 = item.filePath) {
@@ -419,7 +472,7 @@ fun RecentFileCard(
                         Checkbox(
                             checked = isSelected,
                             onCheckedChange = { onToggleSelection() },
-                            modifier = Modifier.size(24.dp).testTag("recent_checkbox_${item.filePath.hashCode()}")
+                            modifier = Modifier.testTag("recent_checkbox_${item.filePath.hashCode()}")
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                     } else {
@@ -443,18 +496,29 @@ fun RecentFileCard(
                 }
 
                 if (!isMultiSelectMode) {
-                    IconButton(
-                        onClick = onRemove,
-                        modifier = Modifier
-                            .size(22.dp)
-                            .testTag("remove_recent_${item.filePath.hashCode()}")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = stringResource(R.string.action_remove),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(14.dp)
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = onToggleFavorite,
+                            modifier = Modifier.testTag("star_recent_${item.filePath.hashCode()}")
+                        ) {
+                            Icon(
+                                imageVector = if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                                contentDescription = stringResource(R.string.action_favorite),
+                                tint = if (isFavorite) Color(0xFFF59E0B) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        IconButton(
+                            onClick = onRemove,
+                            modifier = Modifier.testTag("remove_recent_${item.filePath.hashCode()}")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = stringResource(R.string.action_remove),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -484,10 +548,16 @@ fun RecentFileCard(
                         )
                     }
                     Text(
-                        text = timeAgo,
+                        text = if (savedPageIndex > 0) {
+                            "${stringResource(R.string.recent_continue_page, savedPageIndex + 1)} • $timeAgo"
+                        } else {
+                            timeAgo
+                        },
                         fontSize = 9.sp,
                         color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Medium
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -495,29 +565,25 @@ fun RecentFileCard(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
                             onClick = onInspectMetadata,
-                            modifier = Modifier
-                                .size(24.dp)
-                                .testTag("inspect_recent_${item.filePath.hashCode()}")
+                            modifier = Modifier.testTag("inspect_recent_${item.filePath.hashCode()}")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Info,
                                 contentDescription = stringResource(R.string.library_menu_metadata),
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
 
                         IconButton(
                             onClick = onOpenViewer,
-                            modifier = Modifier
-                                .size(24.dp)
-                                .testTag("view_recent_${item.filePath.hashCode()}")
+                            modifier = Modifier.testTag("view_recent_${item.filePath.hashCode()}")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Visibility,
                                 contentDescription = stringResource(R.string.library_menu_quick_view),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }

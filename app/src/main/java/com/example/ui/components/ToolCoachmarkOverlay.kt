@@ -355,9 +355,7 @@ fun ToolCoachmarkOverlay(
 
                             IconButton(
                                 onClick = onDismiss,
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .testTag("coachmark_close_button")
+                                modifier = Modifier.testTag("coachmark_close_button")
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Close,

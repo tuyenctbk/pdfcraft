@@ -32,16 +32,16 @@ class SatisfactionManager private constructor(context: Context) {
         private const val KEY_LAST_AUTO_DONATION_PROMPT = "pref_last_auto_donation_prompt_time"
         private const val KEY_AUTO_DONATION_PROMPT_COUNT = "pref_auto_donation_prompt_count"
 
-        // Calm, low-frequency thresholds so casual & new users are never nagged
-        private const val MIN_OPERATIONS_FOR_BANNER = 8
-        private const val MIN_LAUNCHES_FOR_BANNER = 5
-        private const val MIN_DAYS_FOR_BANNER = 5L
-        private const val BANNER_DISMISS_COOLDOWN_MS = 30L * 24L * 3600L * 1000L // 30 days
-        private const val MIN_OPERATIONS_FOR_AUTO_PROMPT = 20
-        private const val MIN_DAYS_FOR_AUTO_PROMPT = 14L
-        private const val MIN_LAUNCHES_FOR_AUTO_PROMPT = 6
-        private const val MAX_AUTO_DONATION_PROMPTS = 2
-        private const val AUTO_PROMPT_COOLDOWN_MS = 60L * 24L * 3600L * 1000L // 60 days
+        // Ultra-calm thresholds: minimize donation suggestions for everyday users
+        private const val MIN_OPERATIONS_FOR_BANNER = 30
+        private const val MIN_LAUNCHES_FOR_BANNER = 12
+        private const val MIN_DAYS_FOR_BANNER = 21L
+        private const val BANNER_DISMISS_COOLDOWN_MS = 90L * 24L * 3600L * 1000L // 90 days
+        private const val MIN_OPERATIONS_FOR_AUTO_PROMPT = 999
+        private const val MIN_DAYS_FOR_AUTO_PROMPT = 365L
+        private const val MIN_LAUNCHES_FOR_AUTO_PROMPT = 999
+        private const val MAX_AUTO_DONATION_PROMPTS = 0
+        private const val AUTO_PROMPT_COOLDOWN_MS = 180L * 24L * 3600L * 1000L // 180 days
     }
 
     private val prefs: SharedPreferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -134,28 +134,10 @@ class SatisfactionManager private constructor(context: Context) {
     }
 
     /**
-     * Checks if the app should auto-show a gentle donation suggestion dialog.
-     * Only true for long-term power users (20+ ops, 14+ days, 6+ launches, max 2 lifetime, 60-day cooldown).
+     * Automatic unsolicited donation popups are disabled to keep the app calm and distraction-free.
+     * Users can still voluntarily open the optional support card in Settings.
      */
-    fun shouldAutoShowDonationDialog(): Boolean {
-        if (_isSupporter.value) return false
-
-        val shownCount = prefs.getInt(KEY_AUTO_DONATION_PROMPT_COUNT, 0)
-        if (shownCount >= MAX_AUTO_DONATION_PROMPTS) return false
-
-        val ops = prefs.getInt(KEY_COMPLETED_OPS, 0)
-        if (ops < MIN_OPERATIONS_FOR_AUTO_PROMPT) return false
-
-        if (!hasMinimumTenure(MIN_DAYS_FOR_AUTO_PROMPT, MIN_LAUNCHES_FOR_AUTO_PROMPT)) return false
-
-        val lastPrompt = prefs.getLong(KEY_LAST_AUTO_DONATION_PROMPT, 0L)
-        if (lastPrompt > 0L) {
-            val elapsed = System.currentTimeMillis() - lastPrompt
-            if (elapsed < AUTO_PROMPT_COOLDOWN_MS) return false
-        }
-
-        return true
-    }
+    fun shouldAutoShowDonationDialog(): Boolean = false
 
     fun markAutoDonationPromptShown() {
         val currentCount = prefs.getInt(KEY_AUTO_DONATION_PROMPT_COUNT, 0)

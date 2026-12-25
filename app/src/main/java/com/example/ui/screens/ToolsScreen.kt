@@ -1,8 +1,12 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -36,6 +40,7 @@ import com.example.R
 import com.example.data.local.PdfOperationType
 import com.example.ui.MainViewModel
 import com.example.ui.components.bounceClickable
+import com.example.ui.components.staggeredEntrance
 import com.example.ui.theme.JetBrainsMonoFamily
 import com.example.ui.theme.LocalIsDarkTheme
 
@@ -61,6 +66,30 @@ data class ToolItemData(
 )
 
 val ALL_PDF_TOOLS = listOf(
+    ToolItemData(
+        titleRes = R.string.tool_markup_title,
+        descRes = R.string.tool_markup_desc,
+        icon = Icons.Default.Gesture,
+        operationType = PdfOperationType.MARKUP,
+        category = ToolCategory.PAGES,
+        isNew = true,
+        isPopular = true,
+        iconTint = Color(0xFFEF4444),
+        containerColor = Color(0xFF7F1D1D),
+        keywords = "markup draw pen highlighter arrow box circle ellipse sketch annotate ink"
+    ),
+    ToolItemData(
+        titleRes = R.string.tool_organize_pages_title,
+        descRes = R.string.tool_organize_pages_desc,
+        icon = Icons.Default.DashboardCustomize,
+        operationType = PdfOperationType.ORGANIZE_PAGES,
+        category = ToolCategory.PAGES,
+        isNew = true,
+        isPopular = true,
+        iconTint = Color(0xFF0EA5E9),
+        containerColor = Color(0xFF0C4A6E),
+        keywords = "organize reorder arrange duplicate blank lined grid insert delete rotate pages studio"
+    ),
     ToolItemData(
         titleRes = R.string.tool_merge_title,
         descRes = R.string.tool_merge_desc,
@@ -146,6 +175,42 @@ val ALL_PDF_TOOLS = listOf(
         keywords = "sign signature draw autograph legal agreement contract approve"
     ),
     ToolItemData(
+        titleRes = R.string.tool_fill_form_title,
+        descRes = R.string.tool_fill_form_desc,
+        icon = Icons.Default.EditNote,
+        operationType = PdfOperationType.FILL_FORM,
+        category = ToolCategory.PAGES,
+        isNew = true,
+        isPopular = true,
+        iconTint = Color(0xFF10B981),
+        containerColor = Color(0xFF065F46),
+        keywords = "fill form annotate text date checkmark cross highlight edit write comment"
+    ),
+    ToolItemData(
+        titleRes = R.string.tool_redact_title,
+        descRes = R.string.tool_redact_desc,
+        icon = Icons.Default.VisibilityOff,
+        operationType = PdfOperationType.REDACT,
+        category = ToolCategory.SECURITY,
+        isNew = true,
+        isPopular = true,
+        iconTint = Color(0xFFEF4444),
+        containerColor = Color(0xFF7F1D1D),
+        keywords = "redact blackout hide mask censor privacy sensitive flatten remove text"
+    ),
+    ToolItemData(
+        titleRes = R.string.tool_crop_title,
+        descRes = R.string.tool_crop_desc,
+        icon = Icons.Default.Crop,
+        operationType = PdfOperationType.CROP,
+        category = ToolCategory.PAGES,
+        isNew = true,
+        isPopular = true,
+        iconTint = Color(0xFF14B8A6),
+        containerColor = Color(0xFF134E4A),
+        keywords = "crop trim margins cut borders resize frame page bounds"
+    ),
+    ToolItemData(
         titleRes = R.string.tool_encrypt_title,
         descRes = R.string.tool_encrypt_desc,
         icon = Icons.Default.Lock,
@@ -154,6 +219,17 @@ val ALL_PDF_TOOLS = listOf(
         iconTint = Color(0xFFFB923C),
         containerColor = Color(0xFF7C2D12),
         keywords = "encrypt password lock protection protect secure security pin code"
+    ),
+    ToolItemData(
+        titleRes = R.string.tool_unlock_title,
+        descRes = R.string.tool_unlock_desc,
+        icon = Icons.Default.LockOpen,
+        operationType = PdfOperationType.UNLOCK,
+        category = ToolCategory.SECURITY,
+        isNew = true,
+        iconTint = Color(0xFF34D399),
+        containerColor = Color(0xFF065F46),
+        keywords = "unlock decrypt remove password unprotect restrictions owner user security"
     ),
     ToolItemData(
         titleRes = R.string.tool_doc_info_title,
@@ -323,8 +399,9 @@ fun ToolsScreen(
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .staggeredEntrance(0)
                     .clip(RoundedCornerShape(14.dp))
-                    .bounceClickable { openPdfLauncher.launch(arrayOf("application/pdf")) }
+                    .bounceClickable(focusShape = RoundedCornerShape(14.dp)) { openPdfLauncher.launch(arrayOf("application/pdf")) }
                     .testTag("tools_open_pdf_reader_card")
             ) {
                 Row(
@@ -386,7 +463,11 @@ fun ToolsScreen(
                     )
                 },
                 trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
+                    AnimatedVisibility(
+                        visible = searchQuery.isNotEmpty(),
+                        enter = fadeIn(tween(150)) + scaleIn(tween(150), initialScale = 0.7f),
+                        exit = fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.7f)
+                    ) {
                         IconButton(onClick = { searchQuery = "" }) {
                             Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.action_clear), modifier = Modifier.size(18.dp))
                         }
@@ -414,25 +495,42 @@ fun ToolsScreen(
             ) {
                 items(ToolCategory.entries) { category ->
                     val isSelected = selectedCategory == category
+                    val chipBg by animateColorAsState(
+                        targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                        animationSpec = tween(180),
+                        label = "toolChipBg_${category.name}"
+                    )
+                    val chipBorder by animateColorAsState(
+                        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                        animationSpec = tween(180),
+                        label = "toolChipBorder_${category.name}"
+                    )
+                    val chipText by animateColorAsState(
+                        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        animationSpec = tween(180),
+                        label = "toolChipText_${category.name}"
+                    )
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        color = chipBg,
+                        border = BorderStroke(width = 1.dp, color = chipBorder),
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .bounceClickable { selectedCategory = category }
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .bounceClickable(focusShape = RoundedCornerShape(12.dp)) { selectedCategory = category }
                             .testTag("tool_category_${category.name}")
                     ) {
-                        Text(
-                            text = stringResource(category.titleRes),
-                            fontSize = 12.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp)
-                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                        ) {
+                            Text(
+                                text = stringResource(category.titleRes),
+                                fontSize = 12.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = chipText
+                            )
+                        }
                     }
                 }
             }

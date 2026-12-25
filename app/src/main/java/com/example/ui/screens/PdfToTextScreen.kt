@@ -73,7 +73,7 @@ fun PdfToTextScreen(
                         IconButton(
                             onClick = {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                val clip = ClipData.newPlainText("PDF Text", extractedText)
+                                val clip = ClipData.newPlainText(context.getString(R.string.pdf_to_text_clip_label), extractedText)
                                 clipboard?.setPrimaryClip(clip)
                                 viewModel.showUserMessage(context.getString(R.string.action_copy) + " ✓")
                             },
