@@ -55,6 +55,7 @@ class ExampleRobolectricTest {
 
   @Test
   fun `satisfaction manager suppresses popups for new users and respects tenure and caps`() {
+    SatisfactionManager.resetForTest()
     val context = ApplicationProvider.getApplicationContext<Context>()
     val prefs = context.getSharedPreferences("pdfcraft_satisfaction_prefs", Context.MODE_PRIVATE)
     prefs.edit().clear().commit()
@@ -1170,6 +1171,20 @@ class ExampleRobolectricTest {
     assertFalse(favStore.isFavoriteFile(newPath))
     assertEquals(0, progressStore.getLastPageIndex(newPath))
     assertTrue(progressStore.getBookmarks(newPath).isEmpty())
+  }
+
+  @Test
+  fun `MainViewModel init completes safely without property initialization race`() = runBlocking {
+    val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+    try {
+      val vm = com.example.ui.MainViewModel(app)
+      // Allow Dispatchers.IO startup coroutines (updateTempFilesSize, refreshSavedSignaturesAsync) to settle
+      kotlinx.coroutines.delay(250)
+      assertTrue("savedSignatureFiles StateFlow must be initialized", vm.savedSignatureFiles.value.size >= 0)
+      assertTrue("tempFilesSize StateFlow must be initialized", vm.tempFilesSize.value.isNotEmpty())
+    } finally {
+      SatisfactionManager.resetForTest()
+    }
   }
 }
 

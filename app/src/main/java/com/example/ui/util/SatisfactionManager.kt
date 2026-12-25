@@ -23,6 +23,10 @@ class SatisfactionManager private constructor(context: Context) {
             }
         }
 
+        internal fun resetForTest() {
+            synchronized(this) { INSTANCE = null }
+        }
+
         private const val PREFS_NAME = "pdfcraft_satisfaction_prefs"
         private const val KEY_COMPLETED_OPS = "pref_completed_operations_count"
         private const val KEY_FIRST_INSTALL = "pref_first_install_time"

@@ -26,8 +26,8 @@ android {
     applicationId = "com.soloprono.pdfcraft"
     minSdk = 24
     targetSdk = 36
-    versionCode = 37
-    versionName = "2.2.0"
+    versionCode = 38
+    versionName = "2.2.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -70,6 +70,12 @@ android {
     buildConfig = true
   }
   testOptions { unitTests { isIncludeAndroidResources = true } }
+  packaging {
+    jniLibs {
+      // Store .so files uncompressed and zip-aligned so 16 KB page-size devices can map them.
+      useLegacyPackaging = false
+    }
+  }
   lint {
     abortOnError = false
     disable += "MissingTranslation"

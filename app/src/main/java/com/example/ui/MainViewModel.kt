@@ -353,33 +353,38 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val tempFilesSize: StateFlow<String> = _tempFilesSize.asStateFlow()
 
     fun updateTempFilesSize() {
+        val tempFilesSize = _tempFilesSize
         viewModelScope.launch(Dispatchers.IO) {
-            val context = getApplication<android.app.Application>()
-            var sizeBytes = 0L
-            val cacheDirs = listOf(
-                "imported_pdfs",
-                "imported_images",
-                "preview_watermark",
-                "scanned_embedded_images",
-                "converted_pdfs",
-                "image_cache"
-            )
-            cacheDirs.forEach { dirName ->
-                val dir = File(context.cacheDir, dirName)
-                if (dir.exists()) {
-                    sizeBytes += getDirectorySize(dir)
+            try {
+                val context = getApplication<android.app.Application>()
+                var sizeBytes = 0L
+                val cacheDirs = listOf(
+                    "imported_pdfs",
+                    "imported_images",
+                    "preview_watermark",
+                    "scanned_embedded_images",
+                    "converted_pdfs",
+                    "image_cache"
+                )
+                cacheDirs.forEach { dirName ->
+                    val dir = File(context.cacheDir, dirName)
+                    if (dir.exists()) {
+                        sizeBytes += getDirectorySize(dir)
+                    }
                 }
-            }
-            val legacyConvertedDir = File(context.filesDir, "converted")
-            if (legacyConvertedDir.exists()) {
-                sizeBytes += getDirectorySize(legacyConvertedDir)
-            }
-            context.cacheDir.listFiles()?.forEach { file ->
-                if (file.isFile) {
-                    sizeBytes += file.length()
+                val legacyConvertedDir = File(context.filesDir, "converted")
+                if (legacyConvertedDir.exists()) {
+                    sizeBytes += getDirectorySize(legacyConvertedDir)
                 }
+                context.cacheDir.listFiles()?.forEach { file ->
+                    if (file.isFile) {
+                        sizeBytes += file.length()
+                    }
+                }
+                tempFilesSize.value = PdfEngine.formatFileSize(sizeBytes)
+            } catch (t: Throwable) {
+                android.util.Log.e("PDFCraft_Logcat", "updateTempFilesSize failed", t)
             }
-            _tempFilesSize.value = PdfEngine.formatFileSize(sizeBytes)
         }
     }
 
@@ -686,26 +691,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _showPoliteAdDialog.value = false
         _showToolCoachmark.value = false
         clearSelectedMetadata()
-    }
-
-    init {
-        android.util.Log.d("PDFCraft_Logcat", "MainViewModel init block starting")
-        satisfactionManager.onAppLaunch()
-
-        // Increment session count on launch
-        val newCount = prefs.getInt("pref_session_count", 0) + 1
-        prefs.edit().putInt("pref_session_count", newCount).apply()
-        _sessionCount.value = newCount
-
-        try {
-            FirebaseConfigManager.initialize(application)
-        } catch (t: Throwable) {
-            android.util.Log.e("PDFCraft_Logcat", "FirebaseConfigManager init error: ${t.localizedMessage}", t)
-        }
-
-        updateTempFilesSize()
-        refreshSavedSignaturesAsync()
-        android.util.Log.d("PDFCraft_Logcat", "MainViewModel init complete")
     }
 
     val historyState: StateFlow<List<PdfProjectEntity>> = repository.allProjects
@@ -2365,8 +2350,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val savedSignatureFiles: StateFlow<List<File>> = _savedSignatureFiles.asStateFlow()
 
     private fun refreshSavedSignaturesAsync() {
+        val savedSignatureFiles = _savedSignatureFiles
+        val store = signatureStore
         viewModelScope.launch(Dispatchers.IO) {
-            _savedSignatureFiles.value = signatureStore.listSavedSignatures()
+            try {
+                savedSignatureFiles.value = store.listSavedSignatures()
+            } catch (t: Throwable) {
+                android.util.Log.e("PDFCraft_Logcat", "refreshSavedSignaturesAsync failed", t)
+            }
         }
     }
 
@@ -3391,6 +3382,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun readPageCountSafely(file: File): Int = PdfEngine.getPageCount(file)
+
+    // Keep init at the bottom of the class so every MutableStateFlow, StateFlow, and controller
+    // property is fully initialized before any Dispatchers.IO startup coroutine executes.
+    init {
+        android.util.Log.d("PDFCraft_Logcat", "MainViewModel init block starting")
+        satisfactionManager.onAppLaunch()
+
+        // Increment session count on launch
+        val newCount = prefs.getInt("pref_session_count", 0) + 1
+        prefs.edit().putInt("pref_session_count", newCount).apply()
+        _sessionCount.value = newCount
+
+        try {
+            FirebaseConfigManager.initialize(application)
+        } catch (t: Throwable) {
+            android.util.Log.e("PDFCraft_Logcat", "FirebaseConfigManager init error: ${t.localizedMessage}", t)
+        }
+
+        updateTempFilesSize()
+        refreshSavedSignaturesAsync()
+        android.util.Log.d("PDFCraft_Logcat", "MainViewModel init complete")
+    }
 
     override fun onCleared() {
         super.onCleared()
