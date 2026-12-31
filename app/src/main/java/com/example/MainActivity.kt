@@ -57,6 +57,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.scale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.review.InAppReviewAndShareManager
 import com.example.ui.components.BuyMeACoffeeDialog
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -123,6 +124,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 
 class MainActivity : ComponentActivity() {
     private lateinit var inAppUpdateController: InAppUpdateController
+    private lateinit var inAppReviewAndShareManager: InAppReviewAndShareManager
 
     private val inAppUpdateLauncher = registerForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
@@ -184,6 +186,9 @@ class MainActivity : ComponentActivity() {
             it.attach(inAppUpdateLauncher)
         }
         inAppUpdateController.checkForUpdates(manual = false, autoLaunchFlow = true)
+        inAppReviewAndShareManager = InAppReviewAndShareManager(this).also {
+            it.recordAppLaunch()
+        }
         Log.d(TAG, "MainActivity.onCreate() initiated")
 
         try {

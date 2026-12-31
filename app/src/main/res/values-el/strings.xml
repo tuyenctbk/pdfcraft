@@ -1148,4 +1148,17 @@
     <string name="in_app_update_btn_restart">Επανεκκίνηση</string>
     <string name="in_app_update_btn_dismiss">Παράβλεψη</string>
     <string name="in_app_update_installing">Εγκατάσταση ενημέρωσης…</string>
+
+    <!-- Google Play In-App Review & Native Sharing -->
+    <string name="in_app_rate_title">Αξιολογήστε την εφαρμογή</string>
+    <string name="in_app_rate_desc">Αφήστε μια κριτική στο Google Play</string>
+    <string name="in_app_share_title">Κοινοποίηση σε φίλο</string>
+    <string name="in_app_share_desc">Προτείνετε αυτή την εφαρμογή σε φίλους και οικογένεια</string>
+    <string name="in_app_share_chooser_title">Κοινοποίηση εφαρμογής μέσω</string>
+    <string name="in_app_share_message">Δείτε το %1$s! Κατεβάστε το από το Google Play: %2$s</string>
+    <string name="in_app_share_result_message">%1$s\n\nΚοινοποιήθηκε μέσω %2$s: %3$s</string>
+    <string name="in_app_share_banner_title">Κοινοποίηση σε φίλο</string>
+    <string name="in_app_share_banner_desc">Βοηθήστε άλλους να ανακαλύψουν αυτή την εφαρμογή στο Google Play.</string>
+    <string name="in_app_share_banner_btn_share">Κοινοποίηση</string>
+    <string name="in_app_share_banner_btn_not_now">Όχι τώρα</string>
 </resources>
