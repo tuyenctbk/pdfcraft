@@ -1,5 +1,9 @@
 package com.example
 
+import androidx.activity.result.contract.ActivityResultContracts
+import com.example.update.InAppUpdateController
+import com.example.update.InAppUpdateHost
+
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -118,6 +122,14 @@ import com.example.ui.theme.ThemeMode
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 
 class MainActivity : ComponentActivity() {
+    private lateinit var inAppUpdateController: InAppUpdateController
+
+    private val inAppUpdateLauncher = registerForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        inAppUpdateController.handleActivityResult(result.resultCode)
+    }
+
     companion object {
         private const val TAG = "PDFCraft_Logcat"
         const val ACTION_SHORTCUT_FILL = "com.soloprono.pdfcraft.ACTION_SHORTCUT_FILL"
@@ -144,6 +156,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (::inAppUpdateController.isInitialized) inAppUpdateController.resumeStalledUpdateIfNeeded()
         com.example.ui.billing.BillingRepository.getInstance(applicationContext).registerActivity(this)
     }
 
@@ -167,6 +180,10 @@ class MainActivity : ComponentActivity() {
             }
         }
         super.onCreate(savedInstanceState)
+        inAppUpdateController = InAppUpdateController(this).also {
+            it.attach(inAppUpdateLauncher)
+        }
+        inAppUpdateController.checkForUpdates(manual = false, autoLaunchFlow = true)
         Log.d(TAG, "MainActivity.onCreate() initiated")
 
         try {
@@ -192,6 +209,8 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
+            InAppUpdateHost(controller = inAppUpdateController) {
+
             val viewModel: MainViewModel = viewModel()
             val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
             val incomingIntent by remember { incomingIntentState }
@@ -302,7 +321,24 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        
+            }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (::inAppUpdateController.isInitialized) inAppUpdateController.onStart()
+    }
+
+    override fun onStop() {
+        if (::inAppUpdateController.isInitialized) inAppUpdateController.onStop()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        if (::inAppUpdateController.isInitialized) inAppUpdateController.onDestroy()
+        super.onDestroy()
     }
 }
 

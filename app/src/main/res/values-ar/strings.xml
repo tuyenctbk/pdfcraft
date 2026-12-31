@@ -1136,4 +1136,16 @@
     <string name="pdf_to_text_clip_label">نص PDF</string>
     <string name="doc_info_clip_label">تقرير PDF</string>
     <string name="doc_info_report_footer">تم الإنشاء بواسطة PDFCraft على Android</string>
+
+    <!-- Google Play In-App Updates -->
+    <string name="in_app_update_available_title">تحديث متاح</string>
+    <string name="in_app_update_available_desc">يتوفر إصدار أحدث على Google Play.</string>
+    <string name="in_app_update_btn_update">تحديث الآن</string>
+    <string name="in_app_update_downloading">جارٍ تنزيل التحديث…</string>
+    <string name="in_app_update_downloading_progress">جارٍ تنزيل التحديث (%1$d%%)…</string>
+    <string name="in_app_update_ready_title">التحديث جاهز للتثبيت</string>
+    <string name="in_app_update_ready_desc">أعد تشغيل التطبيق لإكمال التحديث.</string>
+    <string name="in_app_update_btn_restart">إعادة التشغيل</string>
+    <string name="in_app_update_btn_dismiss">تجاهل</string>
+    <string name="in_app_update_installing">جارٍ تثبيت التحديث…</string>
 </resources>
